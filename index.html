@@ -1,0 +1,1469 @@
+<!DOCTYPE html>
+<html lang="ta">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>💳 Card Manager Pro</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
+<style>
+:root{--bg:#0a0e1a;--surface:#111827;--surface2:#1f2937;--border:#374151;--primary:#3b82f6;--accent:#f59e0b;--success:#10b981;--danger:#ef4444;--warning:#f59e0b;--info:#06b6d4;--purple:#7c3aed;--text:#f3f4f6;--text2:#9ca3af;--text3:#6b7280;--radius:11px}
+[data-theme="light"]{--bg:#f0f4f8;--surface:#ffffff;--surface2:#f1f5f9;--border:#e2e8f0;--text:#1e293b;--text2:#64748b;--text3:#94a3b8}
+[data-theme="amoled"]{--bg:#000000;--surface:#080808;--surface2:#111111;--border:#1a1a1a;--text:#ffffff;--text2:#aaaaaa;--text3:#555555}
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+body{font-family:'Noto Sans Tamil','Segoe UI',Arial,sans-serif;background:var(--bg);color:var(--text);min-height:100vh;max-width:480px;margin:0 auto;font-size:14px;transition:background .2s,color .2s}
+#pinScreen{display:flex;flex-direction:column;align-items:center;justify-content:center;min-height:100vh;padding:24px}
+.pin-logo{font-size:60px;margin-bottom:12px;text-align:center}
+.pin-title{font-size:22px;font-weight:700;color:var(--accent);margin-bottom:4px;text-align:center}
+.pin-sub{font-size:12px;color:var(--text2);margin-bottom:24px;text-align:center}
+.pin-display{display:flex;gap:14px;margin-bottom:16px}
+.pin-dot{width:16px;height:16px;border-radius:50%;border:2px solid var(--border);background:transparent;transition:all .2s}
+.pin-dot.filled{background:var(--accent);border-color:var(--accent)}
+.pin-keypad{display:grid;grid-template-columns:repeat(3,72px);gap:12px}
+.pin-key{width:72px;height:72px;border-radius:50%;border:1px solid var(--border);background:var(--surface2);color:var(--text);font-size:20px;font-weight:600;cursor:pointer;display:flex;align-items:center;justify-content:center;user-select:none;transition:all .15s}
+.pin-key:active{transform:scale(.9);background:var(--primary);color:#fff}
+.pin-key.zero{grid-column:2}.pin-key.del{background:transparent;color:var(--danger);border-color:var(--danger)}
+.pin-msg{color:var(--success);font-size:12px;margin-top:8px;text-align:center;min-height:18px}
+.pin-err{color:var(--danger);font-size:12px;margin-top:4px;text-align:center;min-height:18px}
+.pin-bio-btn{margin-top:16px;background:var(--surface2);border:1px solid var(--border);color:var(--primary);padding:10px 24px;border-radius:24px;font-size:14px;cursor:pointer;font-family:inherit}
+#appSection{display:none}
+.topbar{background:var(--surface);border-bottom:1px solid var(--border);padding:10px 14px;display:flex;align-items:center;justify-content:space-between;position:sticky;top:0;z-index:100}
+.topbar-title{font-size:15px;font-weight:700;color:var(--accent)}
+.topbar-actions{display:flex;gap:6px;align-items:center}
+.topbar-btn{background:none;border:1px solid var(--border);color:var(--text2);padding:4px 9px;border-radius:20px;font-size:11px;cursor:pointer;font-family:inherit}
+.tabs{display:flex;background:var(--surface);border-bottom:1px solid var(--border);overflow-x:auto;scrollbar-width:none;position:sticky;top:43px;z-index:99}
+.tabs::-webkit-scrollbar{display:none}
+.tab-btn{flex:0 0 auto;padding:8px 11px;font-size:11px;color:var(--text2);cursor:pointer;border-bottom:2px solid transparent;white-space:nowrap;user-select:none;transition:all .2s;font-family:inherit;background:none;border-top:none;border-left:none;border-right:none}
+.tab-btn.active{color:var(--primary);border-bottom-color:var(--primary);font-weight:600}
+.tab-content{display:none;padding:10px}
+.tab-content.active{display:block}
+.card{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);padding:13px;margin-bottom:10px}
+.card-title{font-size:14px;font-weight:700;color:var(--text);margin-bottom:11px;display:flex;align-items:center;justify-content:space-between}
+label{display:block;font-size:12px;color:var(--text2);margin-bottom:4px;margin-top:10px}
+label:first-child{margin-top:0}
+input,select,textarea{width:100%;background:var(--surface2);border:1px solid var(--border);border-radius:8px;color:var(--text);padding:9px 11px;font-size:14px;font-family:inherit;outline:none;-webkit-appearance:none;transition:border-color .2s}
+input:focus,select:focus,textarea:focus{border-color:var(--primary)}
+textarea{resize:none}
+input[type=file]{padding:6px;font-size:12px}
+.btn{width:100%;padding:11px;border-radius:8px;border:none;font-size:14px;font-weight:600;cursor:pointer;margin-top:8px;font-family:inherit;transition:opacity .2s;display:flex;align-items:center;justify-content:center;gap:5px}
+.btn:active{opacity:.76}
+.btn-primary{background:var(--primary);color:#fff}
+.btn-success{background:var(--success);color:#fff}
+.btn-danger{background:var(--danger);color:#fff}
+.btn-warning{background:var(--warning);color:#000}
+.btn-secondary{background:var(--surface2);color:var(--text);border:1px solid var(--border)}
+.btn-info{background:var(--info);color:#fff}
+.btn-pay{background:var(--purple);color:#fff}
+.btn-sm{width:auto;padding:5px 9px;font-size:11px;margin-top:0;border-radius:6px;display:inline-flex}
+.row2{display:flex;gap:7px}
+.row2 .btn{flex:1;margin-top:0}
+.dash-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:8px}
+.dash-item{background:var(--surface2);border-radius:8px;padding:9px;border:1px solid var(--border)}
+.dash-label{font-size:11px;color:var(--text2)}
+.dash-value{font-size:17px;font-weight:700;color:var(--accent);margin-top:2px}
+.dash-card-block{padding-bottom:11px;margin-bottom:11px;border-bottom:1px solid var(--border)}
+.dash-card-block:last-child{border-bottom:none;margin-bottom:0;padding-bottom:0}
+.bal-info{background:var(--surface2);border-radius:8px;padding:9px;margin:8px 0;font-size:12px;border-left:3px solid var(--primary);line-height:1.8}
+.edit-badge{background:var(--warning);color:#000;padding:4px 10px;border-radius:6px;font-size:12px;font-weight:700;margin-bottom:10px;display:none}
+.dup-warn{background:rgba(239,68,68,.12);border:1px solid var(--danger);border-radius:8px;padding:9px;margin:8px 0;font-size:12px;color:#fca5a5;display:none;line-height:1.6}
+.pay-row{display:flex;align-items:center;gap:8px;margin-top:10px;background:rgba(124,58,237,.12);border:1px solid rgba(124,58,237,.35);border-radius:8px;padding:9px}
+.pay-row input[type=checkbox]{width:18px;height:18px;flex-shrink:0;accent-color:var(--purple)}
+.pay-row label,.emi-chk-row label{margin:0;font-size:13px;color:var(--text);font-weight:500}
+.emi-chk-row{display:flex;align-items:center;gap:8px;margin-top:10px;background:rgba(6,182,212,.1);border:1px solid rgba(6,182,212,.32);border-radius:8px;padding:9px}
+.emi-chk-row input[type=checkbox]{width:18px;height:18px;flex-shrink:0;accent-color:var(--info)}
+#emiSection{background:var(--surface2);border:1px solid rgba(6,182,212,.3);border-radius:8px;padding:10px;margin-top:8px;display:none}
+#emiSection label{margin-top:8px}
+#emiSection label:first-child{margin-top:0}
+.emi-result{background:rgba(6,182,212,.06);border:1px solid rgba(6,182,212,.3);border-radius:8px;padding:10px;margin-top:10px;display:none}
+.emi-ri{display:flex;justify-content:space-between;padding:5px 0;font-size:13px;border-bottom:1px solid rgba(255,255,255,.05)}
+.emi-ri:last-child{border-bottom:none}
+.emi-ri span:first-child{color:var(--text2)}
+.emi-ri span:last-child{font-weight:600}
+.emi-badge{display:inline-block;background:rgba(6,182,212,.2);color:var(--info);border-radius:4px;padding:1px 5px;font-size:10px;margin-left:4px;vertical-align:middle}
+.emi-dash-box{margin-top:9px;background:rgba(6,182,212,.07);border:1px solid rgba(6,182,212,.22);border-radius:9px;padding:9px}
+.emi-dash-title{font-size:12px;font-weight:700;color:var(--info);margin-bottom:7px}
+.emi-dash-row{display:flex;justify-content:space-between;align-items:flex-start;gap:8px;padding:6px 0;border-bottom:1px solid rgba(255,255,255,.06)}
+.emi-dash-row:last-of-type{border-bottom:none}
+.emi-prog-bar{height:4px;background:var(--border);border-radius:2px;margin-top:4px;width:100%;max-width:130px}
+.emi-prog-fill{height:100%;background:var(--info);border-radius:2px}
+.cat-badge{display:inline-block;padding:2px 7px;border-radius:12px;font-size:10px;font-weight:600;margin-left:4px;vertical-align:middle}
+.cat-food{background:rgba(249,115,22,.2);color:#fb923c}
+.cat-shopping{background:rgba(168,85,247,.2);color:#c084fc}
+.cat-fuel{background:rgba(234,179,8,.2);color:#fbbf24}
+.cat-travel{background:rgba(59,130,246,.2);color:#60a5fa}
+.cat-entertainment{background:rgba(236,72,153,.2);color:#f472b6}
+.cat-utilities{background:rgba(20,184,166,.2);color:#2dd4bf}
+.cat-medical{background:rgba(239,68,68,.2);color:#f87171}
+.cat-education{background:rgba(16,185,129,.2);color:#34d399}
+.cat-transfer{background:rgba(107,114,128,.2);color:#9ca3af}
+.cat-other{background:rgba(107,114,128,.15);color:var(--text3)}
+.attachment-zone{border:2px dashed var(--border);border-radius:8px;padding:14px;text-align:center;margin-top:10px;cursor:pointer;transition:border-color .2s;position:relative}
+.attachment-zone:hover{border-color:var(--primary);background:rgba(59,130,246,.05)}
+.attachment-zone input[type=file]{position:absolute;inset:0;opacity:0;cursor:pointer;width:100%;height:100%}
+.attachment-preview{display:flex;align-items:center;gap:8px;background:var(--surface2);border:1px solid var(--border);border-radius:7px;padding:8px;margin-top:7px}
+.attachment-preview img{width:48px;height:48px;object-fit:cover;border-radius:5px}
+.att-info{flex:1;min-width:0}
+.att-name{font-size:12px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.att-size{font-size:10px;color:var(--text2)}
+.data-table{width:100%;border-collapse:collapse;font-size:12px}
+.data-table th{background:var(--surface2);color:var(--text2);padding:7px 5px;text-align:left;border-bottom:1px solid var(--border);font-size:11px;font-weight:600;white-space:nowrap}
+.data-table td{padding:7px 5px;border-bottom:1px solid var(--border);vertical-align:top}
+.data-table tr:last-child td{border-bottom:none}
+.amt-debit{color:var(--danger);font-weight:600}
+.amt-payment{color:#a78bfa;font-weight:600}
+.table-scroll{overflow-x:auto;-webkit-overflow-scrolling:touch}
+.search-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.search-grid label{margin-top:0}
+.rpt-header{text-align:center;margin-bottom:10px;padding-bottom:10px;border-bottom:1px solid var(--border)}
+.rpt-title{font-size:15px;font-weight:700}
+.rpt-sub{font-size:12px;color:var(--text2);margin-top:3px}
+.rpt-summary{display:grid;grid-template-columns:1fr 1fr 1fr;gap:7px;margin:10px 0}
+.sum-box{background:var(--surface2);border-radius:8px;padding:8px;text-align:center}
+.sum-box .sl{font-size:11px;color:var(--text2)}
+.sum-box .sv{font-size:15px;font-weight:700;margin-top:2px}
+.import-drop-zone{border:2px dashed var(--border);border-radius:11px;padding:28px 16px;text-align:center;cursor:pointer;transition:all .2s;position:relative;margin-bottom:10px}
+.import-drop-zone:hover{border-color:var(--primary);background:rgba(59,130,246,.05)}
+.import-drop-zone input[type=file]{position:absolute;inset:0;opacity:0;cursor:pointer;width:100%;height:100%}
+.import-txn-preview{max-height:260px;overflow-y:auto}
+.import-row{display:flex;align-items:center;gap:6px;padding:7px 0;border-bottom:1px solid var(--border);font-size:12px}
+.import-row:last-child{border-bottom:none}
+.import-row input[type=checkbox]{width:16px;height:16px;flex-shrink:0;accent-color:var(--primary)}
+.dup-indicator{background:rgba(239,68,68,.2);color:var(--danger);font-size:10px;padding:1px 5px;border-radius:3px;margin-left:4px}
+.card-item{background:var(--surface2);border-radius:8px;padding:9px;margin-bottom:7px;border:1px solid var(--border);display:flex;align-items:center;justify-content:space-between}
+.card-item-info{flex:1}
+.card-item-name{font-size:13px;font-weight:600}
+.card-item-sub{font-size:11px;color:var(--text2);margin-top:2px}
+.card-edit-badge{background:var(--info);color:#000;padding:4px 10px;border-radius:6px;font-size:12px;font-weight:700;margin-bottom:10px;display:none}
+.setting-row{display:flex;align-items:center;justify-content:space-between;padding:12px 0;border-bottom:1px solid var(--border)}
+.setting-row:last-child{border-bottom:none}
+.setting-label{font-size:14px;font-weight:500}
+.setting-sub{font-size:11px;color:var(--text2);margin-top:2px}
+.toggle-switch{position:relative;width:44px;height:24px;flex-shrink:0}
+.toggle-switch input{opacity:0;width:0;height:0}
+.toggle-slider{position:absolute;inset:0;background:var(--border);border-radius:24px;transition:.3s;cursor:pointer}
+.toggle-slider:before{content:'';position:absolute;width:18px;height:18px;left:3px;top:3px;background:#fff;border-radius:50%;transition:.3s}
+.toggle-switch input:checked+.toggle-slider{background:var(--primary)}
+.toggle-switch input:checked+.toggle-slider:before{transform:translateX(20px)}
+.theme-btns{display:flex;gap:6px;margin-top:6px}
+.theme-btn{flex:1;padding:8px;border-radius:7px;border:2px solid var(--border);background:var(--surface2);color:var(--text2);font-size:12px;cursor:pointer;text-align:center;transition:all .2s;font-family:inherit}
+.theme-btn.active{border-color:var(--primary);color:var(--primary);font-weight:600}
+.no-data{text-align:center;color:var(--text3);padding:20px;font-size:13px}
+hr.div{margin:12px 0;border:0;border-top:1px solid var(--border)}
+.parse-result{background:rgba(16,185,129,.1);border:1px solid var(--success);border-radius:8px;padding:8px;font-size:12px;color:#6ee7b7;display:none;margin-top:7px;line-height:1.6}
+.modal-overlay{position:fixed;inset:0;background:rgba(0,0,0,.74);z-index:1000;display:none;align-items:flex-end;justify-content:center}
+.modal-overlay.show{display:flex}
+.modal-box{background:var(--surface);border:1px solid var(--border);border-radius:16px 16px 0 0;padding:18px;width:100%;max-width:480px;max-height:85vh;overflow-y:auto}
+.modal-title{font-size:15px;font-weight:700;margin-bottom:10px}
+.modal-body{font-size:13px;color:var(--text2);line-height:1.7}
+.modal-btns{display:flex;gap:8px;margin-top:14px}
+.modal-btns .btn{flex:1;margin-top:0}
+#snackbar{position:fixed;bottom:20px;left:50%;transform:translateX(-50%);background:var(--surface2);border:1px solid var(--border);color:var(--text);padding:9px 18px;border-radius:8px;font-size:13px;z-index:9999;display:none;min-width:180px;text-align:center;pointer-events:none}
+#printArea{display:none}
+@media print{
+  body>*{display:none!important}
+  body>#printArea{display:block!important;background:#fff;color:#000;padding:18px;font-family:Arial,sans-serif;font-size:11pt;width:100%}
+  body>#printArea *{color:#000!important;background:#fff!important}
+  body>#printArea h2{font-size:16pt;text-align:center;margin-bottom:4px}
+  body>#printArea h3{font-size:13pt;text-align:center;margin-bottom:3px}
+  body>#printArea .rpt-meta{text-align:center;font-size:10pt;color:#555;margin-bottom:14px}
+  body>#printArea .rpt-totals{display:flex;gap:20px;justify-content:center;margin:12px 0;flex-wrap:wrap}
+  body>#printArea .rpt-tot-box{border:1px solid #999;border-radius:6px;padding:6px 14px;text-align:center}
+  body>#printArea table{width:100%;border-collapse:collapse;margin-top:10px}
+  body>#printArea th{background:#e8e8e8!important;font-weight:bold;border:1px solid #888;padding:5px 7px;font-size:10pt}
+  body>#printArea td{border:1px solid #ccc;padding:5px 7px;font-size:10pt}
+  body>#printArea .rpt-foot td{font-weight:bold;border-top:2px solid #888}
+}
+</style>
+</head>
+<body>
+<div id="pinScreen">
+  <div class="pin-logo">💳</div>
+  <div class="pin-title">Card Manager Pro</div>
+  <div class="pin-sub">கார்டு மேலாளர் | Secure &amp; Private</div>
+  <div class="pin-display">
+    <div class="pin-dot" id="dot0"></div><div class="pin-dot" id="dot1"></div>
+    <div class="pin-dot" id="dot2"></div><div class="pin-dot" id="dot3"></div>
+  </div>
+  <div id="pinMsg" class="pin-msg"></div>
+  <div id="pinErr" class="pin-err"></div>
+  <div class="pin-keypad">
+    <div class="pin-key" onclick="pinKey('1')">1</div><div class="pin-key" onclick="pinKey('2')">2</div><div class="pin-key" onclick="pinKey('3')">3</div>
+    <div class="pin-key" onclick="pinKey('4')">4</div><div class="pin-key" onclick="pinKey('5')">5</div><div class="pin-key" onclick="pinKey('6')">6</div>
+    <div class="pin-key" onclick="pinKey('7')">7</div><div class="pin-key" onclick="pinKey('8')">8</div><div class="pin-key" onclick="pinKey('9')">9</div>
+    <div class="pin-key zero" onclick="pinKey('0')">0</div><div class="pin-key del" onclick="pinDel()">&#9003;</div>
+  </div>
+  <button class="pin-bio-btn" id="bioBtn" onclick="doBiometric()" style="display:none">&#128444; Use Fingerprint</button>
+</div>
+<div id="appSection">
+  <div class="topbar">
+    <div class="topbar-title">💳 Card Manager Pro</div>
+    <div class="topbar-actions">
+      <button class="topbar-btn" onclick="checkDueNotifications()">🔔</button>
+      <button class="topbar-btn" onclick="lockApp()">🔒 Lock</button>
+    </div>
+  </div>
+  <div class="tabs">
+    <div class="tab-btn active" onclick="switchTab('home')">🏠 Home</div>
+    <div class="tab-btn" onclick="switchTab('history')">📋 History</div>
+    <div class="tab-btn" onclick="switchTab('report')">📊 Report</div>
+    <div class="tab-btn" onclick="switchTab('import')">📥 Import</div>
+    <div class="tab-btn" onclick="switchTab('cards')">💳 Cards</div>
+    <div class="tab-btn" onclick="switchTab('settings')">⚙️ Settings</div>
+  </div>
+  <!-- HOME TAB -->
+  <div id="homeTab" class="tab-content active">
+    <div id="dueAlertBanner" style="display:none;background:rgba(239,68,68,.12);border:1px solid var(--danger);border-radius:10px;padding:10px;margin-bottom:10px;font-size:12px;line-height:1.8"></div>
+    <div class="card"><div class="card-title">📊 Dashboard</div><div id="dashContent"><div class="no-data">Loading...</div></div></div>
+    <div class="card">
+      <div class="card-title">📩 SMS Auto Fill</div>
+      <textarea id="smsBox" rows="4" placeholder="Bank SMS paste செய்யவும்...&#10;YES BANK / HDFC / ICICI / Kotak / Axis"></textarea>
+      <button class="btn btn-info" onclick="parseSMS()">⚡ SMS Parse &amp; Auto Fill</button>
+      <div class="parse-result" id="parseResult"></div>
+    </div>
+    <div class="card">
+      <div class="card-title">✍️ Transaction Entry</div>
+      <div class="edit-badge" id="editBadge">✏️ EDITING MODE</div>
+      <label>கார்டு | Card:</label>
+      <select id="txCard" onchange="updateCardInfo()"><option value="">-- Select Card --</option></select>
+      <div class="bal-info" id="balInfo" style="display:none"></div>
+      <label>தேதி | Date:</label><input type="date" id="txDate">
+      <label>Merchant / To Whom:</label>
+      <input type="text" id="txToWhom" placeholder="e.g., PETROL, AMAZON, UPI" oninput="liveChkDup()">
+      <label>Category:</label>
+      <select id="txCat">
+        <option value="other">📦 Other</option><option value="food">🍔 Food &amp; Dining</option>
+        <option value="shopping">🛍️ Shopping</option><option value="fuel">⛽ Fuel</option>
+        <option value="travel">✈️ Travel</option><option value="entertainment">🎬 Entertainment</option>
+        <option value="utilities">💡 Utilities</option><option value="medical">🏥 Medical</option>
+        <option value="education">📚 Education</option><option value="transfer">💸 Transfer/UPI</option>
+      </select>
+      <label>Description (optional):</label>
+      <input type="text" id="txDesc" placeholder="Optional...">
+      <label>Amount (₹):</label>
+      <input type="number" id="txAmt" placeholder="0.00" step="0.01" inputmode="decimal" oninput="liveChkDup();calcEmi()">
+      <label>Notes:</label>
+      <textarea id="txNotes" rows="2" placeholder="Additional notes..."></textarea>
+      <div class="pay-row">
+        <input type="checkbox" id="isPayment">
+        <label for="isPayment">💜 Card Bill Payment</label>
+      </div>
+      <div class="emi-chk-row">
+        <input type="checkbox" id="isEmi" onchange="toggleEmi()">
+        <label for="isEmi">📊 EMI ஆக பிரிக்கவும் | Convert to EMI</label>
+      </div>
+      <div id="emiSection">
+        <label>Months:</label>
+        <select id="emiMonths" onchange="calcEmi()">
+          <option value="3">3 Months</option><option value="6">6 Months</option>
+          <option value="9">9 Months</option><option value="12" selected>12 Months</option>
+          <option value="18">18 Months</option><option value="24">24 Months</option><option value="36">36 Months</option>
+        </select>
+        <label>Annual Interest %:</label>
+        <input type="number" id="emiRate" placeholder="e.g., 18.00" step="0.01" inputmode="decimal" oninput="calcEmi()">
+        <label>GST on Interest %:</label>
+        <input type="number" id="emiGst" value="18" step="0.01" oninput="calcEmi()">
+        <div class="emi-result" id="emiResult"></div>
+      </div>
+      <div style="margin-top:10px">
+        <div style="font-size:12px;color:var(--text2);margin-bottom:6px">📎 Receipt / Invoice:</div>
+        <div class="attachment-zone" id="attachZone">
+          <input type="file" id="attachFile" accept="image/*,.pdf" onchange="handleAttachment(this)">
+          <div style="font-size:24px;margin-bottom:4px">📷</div>
+          <div style="font-size:12px;color:var(--text2)">Tap to attach photo / PDF bill</div>
+        </div>
+        <div id="attachPreview" style="display:none" class="attachment-preview">
+          <img id="attachThumb" src="" alt="" style="display:none;width:48px;height:48px;object-fit:cover;border-radius:5px">
+          <div style="font-size:28px;display:none" id="attachPdfIcon">📄</div>
+          <div class="att-info"><div class="att-name" id="attachName"></div><div class="att-size" id="attachSize"></div></div>
+          <button class="btn btn-danger btn-sm" onclick="clearAttachment()" style="margin-top:0">✖</button>
+        </div>
+      </div>
+      <div class="dup-warn" id="dupWarn"></div>
+      <div style="margin-top:10px">
+        <button class="btn btn-success" onclick="saveEntry()">💾 Save Entry</button>
+        <button class="btn btn-secondary" id="cancelEditBtn" onclick="cancelEdit()" style="display:none">✖ Cancel Edit</button>
+      </div>
+    </div>
+  </div>
+  <!-- HISTORY TAB -->
+  <div id="historyTab" class="tab-content">
+    <div class="card">
+      <div class="card-title">🔍 Advanced Search</div>
+      <div class="search-grid">
+        <div><label>Merchant:</label><input type="text" id="srchMerchant" placeholder="Name..." oninput="renderHistory()"></div>
+        <div><label>Card:</label><select id="srchCard" onchange="renderHistory()"><option value="">All Cards</option></select></div>
+        <div><label>Amount Min (₹):</label><input type="number" id="srchAmtMin" placeholder="0" oninput="renderHistory()"></div>
+        <div><label>Amount Max (₹):</label><input type="number" id="srchAmtMax" placeholder="Any" oninput="renderHistory()"></div>
+        <div><label>Date From:</label><input type="date" id="srchDateFrom" onchange="renderHistory()"></div>
+        <div><label>Date To:</label><input type="date" id="srchDateTo" onchange="renderHistory()"></div>
+      </div>
+      <label>Category:</label>
+      <select id="srchCat" onchange="renderHistory()">
+        <option value="">All Categories</option>
+        <option value="food">🍔 Food</option><option value="shopping">🛍️ Shopping</option>
+        <option value="fuel">⛽ Fuel</option><option value="travel">✈️ Travel</option>
+        <option value="entertainment">🎬 Entertainment</option><option value="utilities">💡 Utilities</option>
+        <option value="medical">🏥 Medical</option><option value="education">📚 Education</option>
+        <option value="transfer">💸 Transfer</option><option value="other">📦 Other</option>
+      </select>
+      <button class="btn btn-secondary" onclick="clearSearch()" style="margin-top:8px">✖ Clear Filters</button>
+    </div>
+    <div class="card">
+      <div class="card-title">
+        <span>📋 Transactions</span>
+        <div style="display:flex;gap:5px">
+          <button class="btn btn-secondary btn-sm" onclick="exportCSV()">📄 CSV</button>
+          <button class="btn btn-success btn-sm" onclick="exportExcel()">📊 Excel</button>
+        </div>
+      </div>
+      <div id="histCount" style="font-size:12px;color:var(--text2);margin-bottom:8px"></div>
+      <div class="table-scroll">
+        <table class="data-table">
+          <thead><tr><th>Date</th><th>Merchant</th><th>₹</th><th style="text-align:center">Act</th></tr></thead>
+          <tbody id="histBody"></tbody>
+        </table>
+      </div>
+      <div id="histEmpty" class="no-data" style="display:none">No entries found</div>
+    </div>
+  </div>
+  <!-- REPORT TAB -->
+  <div id="reportTab" class="tab-content">
+    <div class="card">
+      <div class="card-title">📊 Statement Report</div>
+      <label>Card:</label>
+      <select id="rptCard" onchange="loadCycles()"><option value="">-- Select Card --</option></select>
+      <label>Billing Cycle:</label>
+      <select id="rptCycle"><option value="">-- Select Cycle --</option></select>
+      <button class="btn btn-primary" onclick="showReport()">👁 Show Report</button>
+    </div>
+    <div class="card" id="reportPreview" style="display:none">
+      <div class="rpt-header"><div class="rpt-title" id="rptTitle"></div><div class="rpt-sub" id="rptSub"></div></div>
+      <div class="rpt-summary" id="rptSummary"></div>
+      <div class="table-scroll">
+        <table class="data-table">
+          <thead><tr><th>Date</th><th>To Whom</th><th>₹ Amount</th></tr></thead>
+          <tbody id="rptBody"></tbody>
+        </table>
+      </div>
+      <div class="row2" style="margin-top:10px">
+        <button class="btn btn-warning" onclick="doPrint()" style="flex:1;margin-top:0">🖨️ Print/PDF</button>
+        <button class="btn btn-success" onclick="exportReportExcel()" style="flex:1;margin-top:0">📊 Excel</button>
+        <button class="btn btn-info" onclick="exportReportCSV()" style="flex:1;margin-top:0">📄 CSV</button>
+      </div>
+      <button class="btn btn-secondary" onclick="document.getElementById('reportPreview').style.display='none'" style="margin-top:6px">✖ Close</button>
+    </div>
+  </div>
+  <!-- IMPORT TAB -->
+  <div id="importTab" class="tab-content">
+    <div class="card">
+      <div class="card-title">📥 Statement Import</div>
+      <p style="font-size:12px;color:var(--text2);margin-bottom:10px">CSV அல்லது PDF credit card statement upload செய்து transactions auto-extract ஆகும். Duplicate entries marked ஆகும்.</p>
+      <div class="import-drop-zone">
+        <input type="file" id="importFile" accept=".csv,.pdf" onchange="handleImportFile(this)">
+        <div style="font-size:36px;margin-bottom:8px">📂</div>
+        <div style="font-size:14px;font-weight:600;margin-bottom:4px">Tap to select file</div>
+        <div style="font-size:12px;color:var(--text2)">Supports: CSV, PDF</div>
+        <div style="font-size:11px;color:var(--text3);margin-top:4px">HDFC / ICICI / Axis / Yes Bank / Kotak / SBI</div>
+      </div>
+      <div id="importCardSel" style="display:none">
+        <label>Map to Card:</label>
+        <select id="importCardId"><option value="">-- Select Card --</option></select>
+      </div>
+      <div id="importApiKey" style="display:none">
+        <div style="background:rgba(6,182,212,.08);border:1px solid rgba(6,182,212,.25);border-radius:8px;padding:10px;margin-bottom:8px">
+          <div style="font-size:12px;font-weight:700;color:var(--info);margin-bottom:6px">📄 PDF Statement Import</div>
+          <div style="font-size:11px;color:var(--text2);line-height:1.6">
+            ℹ️ Indian bank statements are password protected.<br>
+            Password is usually: <b>Date of Birth (DDMMYYYY)</b><br>
+            e.g., HDFC: DOB | ICICI: DOB | Axis: DOB<br>
+            Yes Bank: last 4 digits of mobile | Kotak: DOB
+          </div>
+        </div>
+        <!-- Step 1: Unlock PDF -->
+        <div id="pdfPwdSection" style="display:none">
+          <label>🔐 PDF Password:</label>
+          <div style="display:flex;gap:7px;margin-top:4px">
+            <input type="text" id="pdfPwdField" placeholder="e.g., 01011990 (DOB: 01-Jan-1990)" style="flex:1">
+            <button class="btn btn-info btn-sm" onclick="unlockPDF()" style="flex-shrink:0;padding:9px 14px;font-size:13px">🔓 Unlock</button>
+          </div>
+          <div style="font-size:11px;color:var(--text3);margin-top:4px">Format: DDMMYYYY or last 4 mobile digits</div>
+        </div>
+        <!-- Step 2: PDF extracted info -->
+        <div id="pdfExtractedInfo" style="display:none;background:rgba(16,185,129,.08);border:1px solid var(--success);border-radius:8px;padding:9px;margin-top:8px">
+          <div style="font-size:12px;font-weight:700;color:var(--success)">✅ PDF Unlocked &amp; Text Extracted</div>
+          <div style="font-size:11px;color:var(--text2);margin-top:3px" id="pdfPageInfo"></div>
+        </div>
+        <!-- Step 3: AI Parse or Local Parse -->
+        <div id="pdfParseOptions" style="display:none;margin-top:8px">
+          <div style="font-size:12px;font-weight:600;margin-bottom:6px">Choose parsing method:</div>
+          <!-- Local parse (regex) -->
+          <button class="btn btn-success" onclick="parsePDFLocal()" style="margin-top:0">⚡ Auto Parse (No API Key)</button>
+          <div style="text-align:center;font-size:11px;color:var(--text3);margin:6px 0">— or use AI for better accuracy —</div>
+          <!-- AI parse -->
+          <label>Anthropic API Key:</label>
+          <input type="password" id="apiKeyField" placeholder="sk-ant-...">
+          <button class="btn btn-info" onclick="parsePDFWithAI()">🤖 AI Parse (Better Accuracy)</button>
+        </div>
+      </div>
+      <div id="importPreviewSection" style="display:none">
+        <hr class="div">
+        <div style="font-size:13px;font-weight:600;margin-bottom:8px">📋 Preview — <span id="importCount"></span> found</div>
+        <div class="row2" style="margin-bottom:8px">
+          <button class="btn btn-secondary btn-sm" onclick="selectAllImport(true)" style="flex:1">☑ All</button>
+          <button class="btn btn-secondary btn-sm" onclick="selectAllImport(false)" style="flex:1">☐ None</button>
+        </div>
+        <div class="import-txn-preview" id="importPreview"></div>
+        <button class="btn btn-success" onclick="confirmImport()" style="margin-top:10px">✅ Import Selected</button>
+        <button class="btn btn-secondary" onclick="cancelImport()">✖ Cancel</button>
+      </div>
+    </div>
+  </div>
+  <!-- CARDS TAB -->
+  <div id="cardsTab" class="tab-content">
+    <div class="card">
+      <div class="card-title" id="cardFormTitle">➕ Add New Card</div>
+      <div class="card-edit-badge" id="cardEditBadge">✏️ CARD EDIT MODE</div>
+      <label>Bank Name:</label><input type="text" id="cBank" placeholder="e.g., ICICI, HDFC, Yes">
+      <label>Card Type:</label>
+      <select id="cType"><option>Visa</option><option>Mastercard</option><option>RuPay</option><option>AmEx</option></select>
+      <label>Last 4 Digits:</label><input type="number" id="cLast4" placeholder="e.g., 7987" inputmode="numeric">
+      <label>Card Category:</label>
+      <select id="cIsCredit" onchange="toggleCreditFields()">
+        <option value="true">Credit Card</option><option value="false">Debit Card</option>
+      </select>
+      <div id="creditFields">
+        <label>Bill Date (1-31):</label><input type="number" id="cBillDate" placeholder="e.g., 14" min="1" max="31" inputmode="numeric">
+        <label>Due Days After Bill Date:</label><input type="number" id="cDueDays" placeholder="e.g., 20" min="1" max="60" value="20" inputmode="numeric">
+        <label>Credit Limit (₹):</label><input type="number" id="cLimit" placeholder="e.g., 100000" inputmode="numeric">
+      </div>
+      <button class="btn btn-success" id="saveCardBtn" onclick="saveCard()">💾 Save Card</button>
+      <button class="btn btn-secondary" id="cancelCardEditBtn" onclick="cancelCardEdit()" style="display:none">✖ Cancel</button>
+    </div>
+    <div class="card">
+      <div class="card-title">💳 My Cards</div>
+      <div id="cardsList"><div class="no-data">Loading...</div></div>
+    </div>
+  </div>
+  <!-- SETTINGS TAB -->
+  <div id="settingsTab" class="tab-content">
+    <div class="card">
+      <div class="card-title">🎨 Theme</div>
+      <div class="theme-btns">
+        <button class="theme-btn active" id="themeD" onclick="setTheme('dark')">🌙 Dark</button>
+        <button class="theme-btn" id="themeL" onclick="setTheme('light')">☀️ Light</button>
+        <button class="theme-btn" id="themeA" onclick="setTheme('amoled')">⚫ AMOLED</button>
+      </div>
+    </div>
+    <div class="card">
+      <div class="card-title">🔔 Notifications</div>
+      <div class="setting-row">
+        <div>
+          <div class="setting-label">Due Date Alerts</div>
+          <div class="setting-sub" id="notifSubText">Tomorrow due / Overdue</div>
+        </div>
+        <label class="toggle-switch"><input type="checkbox" id="notifToggle" onchange="toggleNotifications(this)"><span class="toggle-slider"></span></label>
+      </div>
+      <div id="notifNote" style="display:none;background:rgba(239,68,68,.1);border:1px solid rgba(239,68,68,.3);border-radius:8px;padding:9px;font-size:12px;color:#fca5a5;margin-top:6px;line-height:1.7"></div>
+      <button class="btn btn-secondary" onclick="checkDueNotifications()" style="margin-top:8px">🔔 Check Dues Now</button>
+      <div id="inAppAlertBox" style="display:none;margin-top:8px;border-radius:8px;padding:10px;font-size:12px;line-height:1.8"></div>
+    </div>
+    <div class="card">
+      <div class="card-title">🔒 Security</div>
+      <div class="setting-row">
+        <div><div class="setting-label">Auto Lock</div><div class="setting-sub">Lock after 5 min inactivity</div></div>
+        <label class="toggle-switch"><input type="checkbox" id="autoLockToggle" onchange="toggleAutoLock(this)" checked><span class="toggle-slider"></span></label>
+      </div>
+      <div class="setting-row" id="bioRow">
+        <div>
+          <div class="setting-label">Fingerprint (WebAuthn)</div>
+          <div class="setting-sub" id="bioSubText">Biometric login</div>
+        </div>
+        <label class="toggle-switch"><input type="checkbox" id="bioToggle" onchange="toggleBiometric(this)"><span class="toggle-slider"></span></label>
+      </div>
+      <div id="bioNote" style="display:none;background:rgba(239,68,68,.1);border:1px solid rgba(239,68,68,.3);border-radius:8px;padding:9px;font-size:12px;color:#fca5a5;margin-top:6px;line-height:1.6"></div>
+      <div style="margin-top:12px">
+        <label>Change PIN (4 digits):</label>
+        <input type="password" id="newPin" placeholder="New PIN" maxlength="4" inputmode="numeric">
+        <input type="password" id="confirmPin" placeholder="Confirm PIN" maxlength="4" inputmode="numeric" style="margin-top:6px">
+        <button class="btn btn-warning" onclick="changePin()">🔑 Update PIN</button>
+      </div>
+    </div>
+    <div class="card">
+      <div class="card-title">📦 Backup &amp; Restore</div>
+      <div class="setting-row">
+        <div><div class="setting-label">Encrypted Backup</div><div class="setting-sub">AES-256 password protected</div></div>
+        <label class="toggle-switch"><input type="checkbox" id="encToggle" checked><span class="toggle-slider"></span></label>
+      </div>
+      <label>Backup Password:</label>
+      <input type="password" id="backupPwd" placeholder="Set backup password">
+      <button class="btn btn-info" onclick="exportBackup()">📤 Export Backup</button>
+      <hr class="div">
+      <label>Restore File (.json):</label>
+      <input type="file" id="restoreFile" accept=".json">
+      <label>Restore Password (if encrypted):</label>
+      <input type="password" id="restorePwd" placeholder="Leave blank if not encrypted">
+      <button class="btn btn-success" onclick="importBackup()">📥 Restore Backup</button>
+    </div>
+  </div>
+</div>
+<div id="printArea"></div>
+<!-- MODALS -->
+<div class="modal-overlay" id="dupModal">
+  <div class="modal-box">
+    <div class="modal-title">⚠️ Double Entry!</div>
+    <div class="modal-body" id="dupModalMsg"></div>
+    <div class="modal-btns"><button class="btn btn-secondary" onclick="closeDupModal()">✖ Cancel</button><button class="btn btn-danger" onclick="forceSave()">💾 Save Anyway</button></div>
+  </div>
+</div>
+<div class="modal-overlay" id="delModal">
+  <div class="modal-box">
+    <div class="modal-title">🗑️ Delete Entry</div>
+    <div class="modal-body" id="delModalMsg"></div>
+    <div class="modal-btns"><button class="btn btn-secondary" onclick="closeDelModal()">✖ Cancel</button><button class="btn btn-danger" onclick="confirmDelete()">🗑️ Delete</button></div>
+  </div>
+</div>
+<div class="modal-overlay" id="attachViewModal">
+  <div class="modal-box">
+    <div class="modal-title">📎 Receipt</div>
+    <div id="attachViewContent" style="text-align:center"></div>
+    <div class="modal-btns"><button class="btn btn-secondary" onclick="closeAttachModal()">✖ Close</button><button class="btn btn-info" onclick="downloadAttach()">📥 Download</button></div>
+  </div>
+</div>
+<div id="snackbar"></div>
+<script>
+/* ══ IndexedDB ══ */
+const DB=(function(){
+  let _db=null;
+  const DN='CardManagerProDB',DV=2;
+  function open(){
+    if(_db)return Promise.resolve(_db);
+    return new Promise(function(res,rej){
+      var req=indexedDB.open(DN,DV);
+      req.onupgradeneeded=function(e){
+        var d=e.target.result;
+        if(!d.objectStoreNames.contains('cards'))d.createObjectStore('cards',{keyPath:'id'});
+        if(!d.objectStoreNames.contains('transactions')){var ts=d.createObjectStore('transactions',{keyPath:'id'});ts.createIndex('cardId','cardId',{unique:false});ts.createIndex('date','date',{unique:false});}
+        if(!d.objectStoreNames.contains('attachments'))d.createObjectStore('attachments',{keyPath:'txnId'});
+        if(!d.objectStoreNames.contains('settings'))d.createObjectStore('settings',{keyPath:'key'});
+      };
+      req.onsuccess=function(e){_db=e.target.result;res(_db);};
+      req.onerror=function(e){rej(e.target.error);};
+    });
+  }
+  function getAll(store){return open().then(function(d){return new Promise(function(res,rej){var r=d.transaction(store,'readonly').objectStore(store).getAll();r.onsuccess=function(){res(r.result);};r.onerror=function(e){rej(e.target.error);};});});}
+  function get(store,key){return open().then(function(d){return new Promise(function(res,rej){var r=d.transaction(store,'readonly').objectStore(store).get(key);r.onsuccess=function(){res(r.result);};r.onerror=function(e){rej(e.target.error);};});});}
+  function put(store,val){return open().then(function(d){return new Promise(function(res,rej){var r=d.transaction(store,'readwrite').objectStore(store).put(val);r.onsuccess=function(){res(r.result);};r.onerror=function(e){rej(e.target.error);};});});}
+  function del(store,key){return open().then(function(d){return new Promise(function(res,rej){var r=d.transaction(store,'readwrite').objectStore(store).delete(key);r.onsuccess=function(){res();};r.onerror=function(e){rej(e.target.error);};});});}
+  function putAll(store,items){if(!items||!items.length)return Promise.resolve();return open().then(function(d){return new Promise(function(res,rej){var t=d.transaction(store,'readwrite');var s=t.objectStore(store);t.oncomplete=function(){res();};t.onerror=function(e){rej(e.target.error);};items.forEach(function(item){s.put(item);});});});}
+  function clearStore(store){return open().then(function(d){return new Promise(function(res,rej){var r=d.transaction(store,'readwrite').objectStore(store).clear();r.onsuccess=function(){res();};r.onerror=function(e){rej(e.target.error);};});});}
+  return{open:open,getAll:getAll,get:get,put:put,del:del,putAll:putAll,clearStore:clearStore};
+})();
+
+async function getSetting(key,def){var s=await DB.get('settings',key);return s?s.value:def;}
+async function setSetting(key,val){await DB.put('settings',{key:key,value:val});}
+
+/* ══ MIGRATE from localStorage ══ */
+async function migrateFromLS(){
+  var done=await getSetting('migratedV4',false);if(done)return;
+  try{
+    var oc=JSON.parse(localStorage.getItem('cm_cards')||'[]');
+    var ot=JSON.parse(localStorage.getItem('cm_txns')||'[]');
+    var op=localStorage.getItem('cm_pin')||'';
+    if(oc.length)await DB.putAll('cards',oc);
+    if(ot.length)await DB.putAll('transactions',ot);
+    if(op)await setSetting('pin',op);
+    await setSetting('migratedV4',true);
+    if(oc.length||ot.length)toast('✅ Previous data migrated to IndexedDB!');
+  }catch(e){console.warn('Migration:',e);}
+}
+
+/* ══ PIN ══ */
+var pinBuf='';
+function pinKey(k){if(pinBuf.length>=4)return;pinBuf+=k;upDots();if(pinBuf.length===4)setTimeout(tryUnlock,200);}
+function pinDel(){pinBuf=pinBuf.slice(0,-1);upDots();}
+function upDots(){for(var i=0;i<4;i++){var d=document.getElementById('dot'+i);if(i<pinBuf.length)d.classList.add('filled');else d.classList.remove('filled');}}
+async function tryUnlock(){
+  var stored=await getSetting('pin','');
+  if(!stored){await setSetting('pin',hashPin(pinBuf));pinBuf='';upDots();showApp();return;}
+  if(hashPin(pinBuf)===stored){pinBuf='';upDots();showApp();}
+  else{document.getElementById('pinErr').textContent='❌ Wrong PIN';setTimeout(function(){document.getElementById('pinErr').textContent='';},2500);pinBuf='';upDots();}
+}
+function hashPin(p){var h=0;for(var i=0;i<p.length;i++){h=((h<<5)-h)+p.charCodeAt(i);h|=0;}return 'v4_'+Math.abs(h).toString(36)+'_'+p.length;}
+
+/* ══ BIOMETRIC ══ */
+async function doBiometric(){
+  try{
+    var cid=await getSetting('webauthnCredId',null);if(!cid){toast('⚠️ Enable fingerprint in Settings first');return;}
+    var credId=Uint8Array.from(atob(cid),function(c){return c.charCodeAt(0);});
+    var a=await navigator.credentials.get({publicKey:{challenge:crypto.getRandomValues(new Uint8Array(32)),allowCredentials:[{id:credId,type:'public-key'}],userVerification:'required',timeout:60000}});
+    if(a)showApp();
+  }catch(e){toast('❌ Biometric: '+e.message);}
+}
+async function registerBiometric(){
+  try{
+    var cred=await navigator.credentials.create({publicKey:{challenge:crypto.getRandomValues(new Uint8Array(32)),rp:{name:'Card Manager Pro',id:location.hostname||'localhost'},user:{id:new Uint8Array(16),name:'carduser',displayName:'Card User'},pubKeyCredParams:[{alg:-7,type:'public-key'},{alg:-257,type:'public-key'}],authenticatorSelection:{authenticatorAttachment:'platform',userVerification:'required'},timeout:60000}});
+    var id64=btoa(String.fromCharCode(...new Uint8Array(cred.rawId)));
+    await setSetting('webauthnCredId',id64);await setSetting('bioEnabled',true);
+    document.getElementById('bioBtn').style.display='block';
+    toast('✅ Fingerprint registered!');return true;
+  }catch(e){toast('❌ WebAuthn: '+e.message);return false;}
+}
+
+function showApp(){document.getElementById('pinScreen').style.display='none';document.getElementById('appSection').style.display='block';resetLockTimer();initApp();}
+function lockApp(){document.getElementById('appSection').style.display='none';document.getElementById('pinScreen').style.display='flex';pinBuf='';upDots();clearTimeout(_lockTimer);}
+
+/* ══ AUTO LOCK ══ */
+var _lockTimer;
+function resetLockTimer(){clearTimeout(_lockTimer);getSetting('autoLock',true).then(function(on){if(on)_lockTimer=setTimeout(lockApp,5*60*1000);});}
+['click','keydown','touchstart','scroll'].forEach(function(ev){document.addEventListener(ev,resetLockTimer,{passive:true});});
+
+/* ══ THEME ══ */
+async function setTheme(t){
+  document.documentElement.setAttribute('data-theme',t==='dark'?'':t);
+  await setSetting('theme',t);
+  document.querySelectorAll('.theme-btn').forEach(function(b){b.classList.remove('active');});
+  var map={dark:'themeD',light:'themeL',amoled:'themeA'};
+  if(map[t])document.getElementById(map[t]).classList.add('active');
+}
+async function loadTheme(){var t=await getSetting('theme','dark');setTheme(t);}
+
+/* ══ TABS ══ */
+function switchTab(t){
+  document.querySelectorAll('.tab-content').forEach(function(el){el.classList.remove('active');});
+  document.querySelectorAll('.tab-btn').forEach(function(el){el.classList.remove('active');});
+  document.getElementById(t+'Tab').classList.add('active');
+  var idx={home:0,history:1,report:2,import:3,cards:4,settings:5}[t];
+  document.querySelectorAll('.tab-btn')[idx].classList.add('active');
+  if(t==='history')renderHistory();
+  if(t==='report')populateCardSelects();
+  if(t==='import')populateImportCardSel();
+  if(t==='cards')renderCardsList();
+  if(t==='settings')loadSettingsUI();
+}
+
+/* ══ CARDS ══ */
+function cardLabel(c){return c.bank+' '+c.type+' ****'+c.last4;}
+function toggleCreditFields(){document.getElementById('creditFields').style.display=document.getElementById('cIsCredit').value==='true'?'block':'none';}
+var editingCardId=null;
+async function saveCard(){
+  var bank=document.getElementById('cBank').value.trim();
+  var type=document.getElementById('cType').value;
+  var last4=String(document.getElementById('cLast4').value).trim();
+  var isCredit=document.getElementById('cIsCredit').value==='true';
+  var billDate=isCredit?parseInt(document.getElementById('cBillDate').value)||14:null;
+  var dueDays=isCredit?parseInt(document.getElementById('cDueDays').value)||20:null;
+  var limit=isCredit?parseFloat(document.getElementById('cLimit').value)||0:0;
+  if(!bank||!last4){toast('⚠️ Bank name + 4 digits required');return;}
+  if(editingCardId){
+    var cards=await DB.getAll('cards');var idx=cards.findIndex(function(c){return c.id===editingCardId;});
+    if(idx>=0){cards[idx]=Object.assign({},cards[idx],{bank:bank,type:type,last4:last4,isCredit:isCredit,billDate:billDate,dueDays:dueDays,limit:limit});await DB.put('cards',cards[idx]);}
+    toast('✅ Card Updated!');cancelCardEdit();
+  }else{
+    await DB.put('cards',{id:genId(),bank:bank,type:type,last4:last4,isCredit:isCredit,billDate:billDate,dueDays:dueDays,limit:limit});
+    document.getElementById('cBank').value='';document.getElementById('cLast4').value='';document.getElementById('cBillDate').value='';document.getElementById('cLimit').value='';
+    toast('✅ Card Added!');
+  }
+  await renderCardsList();await populateCardSelects();await renderDashboard();
+}
+function editCard(id){DB.get('cards',id).then(function(c){if(!c)return;editingCardId=id;document.getElementById('cBank').value=c.bank;document.getElementById('cType').value=c.type;document.getElementById('cLast4').value=c.last4;document.getElementById('cIsCredit').value=String(c.isCredit);document.getElementById('cBillDate').value=c.billDate||'';document.getElementById('cDueDays').value=c.dueDays||20;document.getElementById('cLimit').value=c.limit||'';toggleCreditFields();document.getElementById('cardEditBadge').style.display='block';document.getElementById('cancelCardEditBtn').style.display='flex';document.getElementById('saveCardBtn').innerHTML='✏️ Update Card';document.getElementById('cardFormTitle').textContent='✏️ Edit Card';window.scrollTo(0,0);toast('✏️ Edit mode — update bill date/limit');});}
+function cancelCardEdit(){editingCardId=null;document.getElementById('cBank').value='';document.getElementById('cLast4').value='';document.getElementById('cBillDate').value='';document.getElementById('cLimit').value='';document.getElementById('cardEditBadge').style.display='none';document.getElementById('cancelCardEditBtn').style.display='none';document.getElementById('saveCardBtn').innerHTML='💾 Save Card';document.getElementById('cardFormTitle').textContent='➕ Add New Card';}
+async function deleteCard(id){if(!confirm('Delete this card?'))return;await DB.del('cards',id);await renderCardsList();await populateCardSelects();toast('🗑️ Card Deleted');}
+async function renderCardsList(){
+  var cards=await DB.getAll('cards');var el=document.getElementById('cardsList');
+  if(!cards.length){el.innerHTML='<div class="no-data">No cards added</div>';return;}
+  el.innerHTML=cards.map(function(c){
+    var sub=c.isCredit?'Credit | Bill:'+c.billDate+'th | Due:+'+(c.dueDays||20)+'d'+(c.limit?' | ₹'+fmt(c.limit):''):'Debit';
+    return '<div class="card-item"><div class="card-item-info"><div class="card-item-name">'+escH(c.bank)+' '+escH(c.type)+' ****'+escH(c.last4)+'</div><div class="card-item-sub">'+sub+'</div></div><div style="display:flex;gap:5px"><button class="btn btn-info btn-sm" onclick="editCard(\''+c.id+'\')">✏️</button><button class="btn btn-danger btn-sm" onclick="deleteCard(\''+c.id+'\')">🗑️</button></div></div>';
+  }).join('');
+}
+async function populateCardSelects(){
+  var cards=await DB.getAll('cards');
+  var opts=cards.map(function(c){return '<option value="'+c.id+'">'+escH(cardLabel(c))+'</option>';}).join('');
+  ['txCard','rptCard'].forEach(function(id){var el=document.getElementById(id);if(!el)return;var p=el.value;el.innerHTML='<option value="">-- Select Card --</option>'+opts;if(p)el.value=p;});
+  var sc=document.getElementById('srchCard');if(sc){var p2=sc.value;sc.innerHTML='<option value="">All Cards</option>'+opts;if(p2)sc.value=p2;}
+}
+async function populateImportCardSel(){
+  var cards=await DB.getAll('cards');var el=document.getElementById('importCardId');if(!el)return;
+  el.innerHTML='<option value="">-- Select Card --</option>'+cards.map(function(c){return '<option value="'+c.id+'">'+escH(cardLabel(c))+'</option>';}).join('');
+}
+
+/* ══ BALANCE & CYCLES ══ */
+async function getCardBalance(cardId){
+  var txns=await DB.getAll('transactions');var spent=0,paid=0;
+  txns.filter(function(t){return t.cardId===cardId;}).forEach(function(t){if(t.isPayment)paid+=parseFloat(t.amount);else spent+=parseFloat(t.amount);});
+  return{spent:spent,paid:paid,outstanding:spent-paid};
+}
+function getCycle(dateVal,billDate){
+  var d=typeof dateVal==='string'?new Date(dateVal):new Date(dateVal);var day=d.getDate();var ce,cs;
+  if(day<=billDate){ce=new Date(d.getFullYear(),d.getMonth(),billDate);cs=new Date(d.getFullYear(),d.getMonth()-1,billDate+1);}
+  else{ce=new Date(d.getFullYear(),d.getMonth()+1,billDate);cs=new Date(d.getFullYear(),d.getMonth(),billDate+1);}
+  return{start:toISO(cs),end:toISO(ce),label:fmtD(cs)+' to '+fmtD(ce)};
+}
+async function getCycleSpending(cardId,cyStart,cyEnd){
+  var card=await DB.get('cards',cardId);if(!card)return 0;
+  var txns=await DB.getAll('transactions');var total=0;
+  txns.filter(function(t){return t.cardId===cardId&&!t.isPayment;}).forEach(function(t){
+    if(t.emi){var tc=getCycle(t.date,card.billDate);var tm=new Date(tc.start);var th=new Date(cyStart);var md=(th.getFullYear()-tm.getFullYear())*12+(th.getMonth()-tm.getMonth());if(md>=0&&md<t.emi.months)total+=t.emi.emiAmt;}
+    else{if(t.date>=cyStart&&t.date<=cyEnd)total+=parseFloat(t.amount);}
+  });
+  return total;
+}
+async function getCurCycleBal(cardId){
+  var card=await DB.get('cards',cardId);if(!card||!card.isCredit)return null;
+  var cy=getCycle(new Date(),card.billDate);
+  var spent=await getCycleSpending(cardId,cy.start,cy.end);
+  var txns=await DB.getAll('transactions');var paid=0;
+  txns.filter(function(t){return t.cardId===cardId&&t.isPayment&&t.date>=cy.start&&t.date<=cy.end;}).forEach(function(t){paid+=parseFloat(t.amount);});
+  return{spent:spent,paid:paid,outstanding:spent-paid,cycle:cy};
+}
+async function getLastBillData(cardId){
+  var card=await DB.get('cards',cardId);if(!card||!card.isCredit)return{billAmt:0,paidAmt:0,netBill:0};
+  var cur=getCycle(new Date(),card.billDate);
+  var pe=new Date(cur.start);pe.setDate(pe.getDate()-1);var prev=getCycle(pe,card.billDate);
+  var billAmt=await getCycleSpending(cardId,prev.start,prev.end);
+  var txns=await DB.getAll('transactions');var paidAmt=0;
+  txns.filter(function(t){return t.cardId===cardId&&t.isPayment&&t.date>=prev.start&&t.date<=prev.end;}).forEach(function(t){paidAmt+=parseFloat(t.amount);});
+  return{billAmt:billAmt,paidAmt:paidAmt,netBill:Math.max(0,billAmt-paidAmt)};
+}
+async function getEMIPending(cardId){
+  var card=await DB.get('cards',cardId);if(!card)return null;
+  var cy=getCycle(new Date(),card.billDate);var cm=new Date(cy.start);
+  var txns=await DB.getAll('transactions');
+  var emiT=txns.filter(function(t){return t.cardId===cardId&&t.emi&&!t.isPayment;});
+  if(!emiT.length)return null;
+  var details=[];
+  emiT.forEach(function(t){var tc=getCycle(t.date,card.billDate);var tm=new Date(tc.start);var el=(cm.getFullYear()-tm.getFullYear())*12+(cm.getMonth()-tm.getMonth());var rem=t.emi.months-el-1;if(rem>0)details.push({toWhom:t.toWhom,total:t.emi.months,paid:el+1,remaining:rem,emiAmt:t.emi.emiAmt,pendingAmt:rem*t.emi.emiAmt});});
+  if(!details.length)return null;
+  return{details:details,totalAmt:details.reduce(function(s,d){return s+d.pendingAmt;},0)};
+}
+async function getAllCycles(cardId){
+  var card=await DB.get('cards',cardId);if(!card||!card.isCredit)return[];
+  var txns=await DB.getAll('transactions');var map={};
+  txns.filter(function(t){return t.cardId===cardId;}).forEach(function(t){var cy=getCycle(t.date,card.billDate);var k=cy.start+'|'+cy.end;if(!map[k])map[k]=cy;});
+  var cur=getCycle(new Date(),card.billDate);var ck=cur.start+'|'+cur.end;
+  if(!map[ck])map[ck]={start:cur.start,end:cur.end,label:cur.label};
+  map[ck].label='🔵 '+map[ck].label+' (Current)';
+  return Object.values(map).sort(function(a,b){return b.start.localeCompare(a.start);});
+}
+
+/* ══ DASHBOARD ══ */
+async function renderDashboard(){
+  var cards=await DB.getAll('cards');cards=cards.filter(function(c){return c.isCredit;});
+  var el=document.getElementById('dashContent');
+  if(!cards.length){el.innerHTML='<div class="no-data">💳 Cards tab-ல் cards சேர்க்கவும்</div>';return;}
+  var html='';var vis=0;
+  for(var ci=0;ci<cards.length;ci++){
+    var card=cards[ci];
+    var bal=await getCardBalance(card.id);
+    var cy=await getCurCycleBal(card.id);
+    var lb=await getLastBillData(card.id);
+    var ep=await getEMIPending(card.id);
+    var cs=cy?cy.spent:0;var cp=cy?cy.paid:0;var out=bal.outstanding;
+    if(out<=0.005&&cs<=0.005&&lb.billAmt<=0.005&&!ep)continue;
+    if(vis>0)html+='<div style="border-top:1px solid var(--border);margin:10px 0"></div>';
+    vis++;
+    var util=card.limit?Math.min(100,(out/card.limit*100)).toFixed(1):'—';
+    html+='<div class="dash-card-block">';
+    html+='<div style="font-size:13px;font-weight:700;color:var(--text);margin-bottom:7px;display:flex;align-items:center;justify-content:space-between"><span>'+escH(cardLabel(card))+'</span><button class="btn btn-pay btn-sm" onclick="quickPayBill(\''+card.id+'\')">💜 Pay</button></div>';
+    html+='<div class="dash-grid">';
+    html+='<div class="dash-item"><div class="dash-label">நடப்பு சுழற்சி செலவு</div><div class="dash-value" style="color:var(--danger)">₹'+fmt(cs)+'</div>'+(ep?'<div style="font-size:10px;color:var(--info);margin-top:2px">📊 EMI incl.</div>':'')+(cp>0?'<div style="font-size:10px;color:var(--success)">💚 Paid ₹'+fmt(cp)+'</div>':'')+'</div>';
+    html+='<div class="dash-item"><div class="dash-label">கடைசி பில் | Last Bill</div><div class="dash-value" style="color:var(--info)">₹'+fmt(lb.billAmt)+'</div>'+(lb.paidAmt>0.005?'<div style="font-size:10px;color:var(--success)">💚 Paid ₹'+fmt(lb.paidAmt)+'</div><div style="font-size:10px;color:var(--warning)">Bal ₹'+fmt(lb.netBill)+'</div>':'')+'</div>';
+    html+='</div><div class="dash-grid" style="margin-top:7px">';
+    html+='<div class="dash-item"><div class="dash-label">மொத்த நிலுவை</div><div class="dash-value" style="color:var(--warning)">₹'+fmt(out)+'</div>'+(lb.netBill>0.005&&cs>0.005?'<div style="font-size:10px;color:var(--text3)">₹'+fmt(lb.netBill)+'+₹'+fmt(cs)+'</div>':'')+'</div>';
+    if(card.limit)html+='<div class="dash-item"><div class="dash-label">Available | '+util+'%</div><div class="dash-value" style="color:var(--success)">₹'+fmt(Math.max(0,card.limit-out))+'</div></div>';
+    html+='</div>';
+    if(cy)html+='<div style="font-size:11px;color:var(--text3);margin-top:3px">📅 '+escH(cy.cycle.label)+'</div>';
+    if(ep){
+      html+='<div class="emi-dash-box"><div class="emi-dash-title">📊 EMI Pending</div>';
+      ep.details.forEach(function(d){var pct=Math.round(d.paid/d.total*100);html+='<div class="emi-dash-row"><div style="flex:1;min-width:0"><div style="font-size:12px;font-weight:600">'+escH(d.toWhom)+'</div><div style="font-size:11px;color:var(--text2)">'+d.paid+'/'+d.total+' mo | ₹'+fmt(d.emiAmt)+'/mo</div><div class="emi-prog-bar"><div class="emi-prog-fill" style="width:'+pct+'%"></div></div></div><div style="text-align:right;flex-shrink:0;margin-left:8px"><div style="color:var(--warning);font-weight:700;font-size:13px">'+d.remaining+' months</div><div style="color:var(--danger);font-size:11px">₹'+fmt(d.pendingAmt)+' left</div></div></div>';});
+      if(ep.details.length>1)html+='<div style="display:flex;justify-content:space-between;margin-top:6px;padding-top:6px;border-top:1px solid rgba(255,255,255,.08);font-size:12px;font-weight:700"><span>Total EMI Pending</span><span style="color:var(--accent)">₹'+fmt(ep.totalAmt)+'</span></div>';
+      html+='</div>';
+    }
+    html+='</div>';
+  }
+  if(vis===0)html='<div class="no-data" style="color:var(--success)">✅ All cards Clear!<br>New transaction சேர்த்தால் காட்டும்</div>';
+  el.innerHTML=html;
+}
+async function quickPayBill(cardId){
+  var card=await DB.get('cards',cardId);var bal=await getCardBalance(cardId);
+  switchTab('home');
+  document.getElementById('txCard').value=cardId;document.getElementById('txDate').value=todayStr();
+  document.getElementById('txToWhom').value='CARD BILL PAYMENT';document.getElementById('txDesc').value=card?cardLabel(card)+' Bill':'';
+  document.getElementById('txAmt').value=bal.outstanding>0?bal.outstanding.toFixed(2):'';
+  document.getElementById('isPayment').checked=true;document.getElementById('txCat').value='transfer';
+  await updateCardInfo();window.scrollTo(0,0);toast('💜 Bill Payment mode');
+}
+
+/* ══ CARD INFO ══ */
+async function updateCardInfo(){
+  var cardId=document.getElementById('txCard').value;var el=document.getElementById('balInfo');
+  if(!cardId){el.style.display='none';return;}
+  var card=await DB.get('cards',cardId);if(!card||!card.isCredit){el.style.display='none';return;}
+  var bal=await getCardBalance(cardId);var cy=await getCurCycleBal(cardId);
+  el.style.display='block';
+  el.innerHTML='<b>'+escH(cardLabel(card))+'</b><br>நடப்பு: <span style="color:var(--danger)">₹'+fmt(cy?cy.spent:0)+'</span> | நிலுவை: <span style="color:var(--warning)">₹'+fmt(bal.outstanding)+'</span>'+(card.limit?' | Avail: <span style="color:var(--success)">₹'+fmt(Math.max(0,card.limit-bal.outstanding))+'</span>':'');
+}
+
+/* ══ ENTRY ══ */
+var editingId=null,pendingSave=null,_attachData=null;
+async function findDups(cardId,date,amount,toWhom){
+  var nrm=function(s){return s.toLowerCase().replace(/\s+/g,' ').trim();};
+  var txns=await DB.getAll('transactions');
+  return txns.filter(function(t){if(editingId&&t.id===editingId)return false;return t.cardId===cardId&&t.date===date&&Math.abs(parseFloat(t.amount)-parseFloat(amount))<0.01&&nrm(t.toWhom)===nrm(toWhom);});
+}
+async function liveChkDup(){
+  var cardId=document.getElementById('txCard').value;var date=document.getElementById('txDate').value;
+  var toWhom=document.getElementById('txToWhom').value.trim();var amount=parseFloat(document.getElementById('txAmt').value);
+  var el=document.getElementById('dupWarn');
+  if(!cardId||!date||!toWhom||isNaN(amount)||amount<=0){el.style.display='none';return;}
+  var dups=await findDups(cardId,date,amount,toWhom);
+  if(dups.length){el.style.display='block';el.innerHTML='⚠️ <b>Duplicate!</b> Already exists: '+escH(dups[0].toWhom)+' | ₹'+fmt(dups[0].amount)+' on '+dups[0].date;}
+  else el.style.display='none';
+}
+async function saveEntry(){
+  var cardId=document.getElementById('txCard').value;var date=document.getElementById('txDate').value;
+  var toWhom=document.getElementById('txToWhom').value.trim();var desc=document.getElementById('txDesc').value.trim();
+  var amount=parseFloat(document.getElementById('txAmt').value);var isPayment=document.getElementById('isPayment').checked;
+  var category=document.getElementById('txCat').value;var notes=document.getElementById('txNotes').value.trim();
+  if(!cardId||!date||!toWhom||isNaN(amount)||amount<=0){toast('⚠️ Fill all required fields');return;}
+  var dups=await findDups(cardId,date,amount,toWhom);
+  if(dups.length){
+    var dc=await DB.get('cards',dups[0].cardId);
+    document.getElementById('dupModalMsg').innerHTML='<b>Same entry exists!</b><br><br>📅 '+dups[0].date+' | '+escH(dups[0].toWhom)+' | ₹'+fmt(dups[0].amount)+'<br>'+(dc?escH(cardLabel(dc)):'')+'<br><br><span style="color:var(--warning)">Save anyway?</span>';
+    pendingSave={cardId:cardId,date:date,toWhom:toWhom,desc:desc,amount:amount,isPayment:isPayment,category:category,notes:notes};
+    document.getElementById('dupModal').classList.add('show');return;
+  }
+  await doSave(cardId,date,toWhom,desc,amount,isPayment,category,notes);
+}
+async function forceSave(){if(pendingSave){var p=pendingSave;await doSave(p.cardId,p.date,p.toWhom,p.desc,p.amount,p.isPayment,p.category,p.notes);pendingSave=null;}closeDupModal();}
+function closeDupModal(){document.getElementById('dupModal').classList.remove('show');pendingSave=null;}
+async function doSave(cardId,date,toWhom,desc,amount,isPayment,category,notes){
+  var emiData=null;
+  if(document.getElementById('isEmi').checked&&!isPayment){
+    var months=parseInt(document.getElementById('emiMonths').value)||12;var ar=parseFloat(document.getElementById('emiRate').value)||0;var gp=parseFloat(document.getElementById('emiGst').value)||18;
+    var r=ar/12/100;var ea=r===0?amount/months:amount*r*Math.pow(1+r,months)/(Math.pow(1+r,months)-1);
+    var ti=ea*months-amount;var ga=ti*gp/100;
+    emiData={months:months,annualRate:ar,gstPct:gp,emiAmt:ea,totalInt:ti,gstAmt:ga,grandTotal:amount+ti+ga};
+  }
+  var id=editingId||genId();
+  var txn={id:id,cardId:cardId,date:date,toWhom:toWhom,desc:desc,amount:amount,isPayment:isPayment,category:category||'other',notes:notes||'',emi:emiData,hasAttachment:!!_attachData,savedAt:new Date().toISOString()};
+  if(editingId)txn.updatedAt=new Date().toISOString();
+  await DB.put('transactions',txn);
+  if(_attachData)await DB.put('attachments',{txnId:id,name:_attachData.name,type:_attachData.type,base64:_attachData.base64});
+  if(editingId){editingId=null;document.getElementById('editBadge').style.display='none';document.getElementById('cancelEditBtn').style.display='none';toast('✅ Entry Updated!');}
+  else toast('✅ Entry Saved!');
+  clearForm();await updateCardInfo();await renderDashboard();
+}
+function clearForm(){
+  document.getElementById('txCard').value='';document.getElementById('txDate').value=todayStr();
+  document.getElementById('txToWhom').value='';document.getElementById('txDesc').value='';document.getElementById('txAmt').value='';
+  document.getElementById('isPayment').checked=false;document.getElementById('txCat').value='other';document.getElementById('txNotes').value='';
+  document.getElementById('balInfo').style.display='none';document.getElementById('dupWarn').style.display='none';
+  document.getElementById('isEmi').checked=false;document.getElementById('emiSection').style.display='none';document.getElementById('emiResult').style.display='none';document.getElementById('emiRate').value='';
+  clearAttachment();
+}
+async function editEntry(id){
+  var t=await DB.get('transactions',id);if(!t)return;editingId=id;
+  document.getElementById('txCard').value=t.cardId;document.getElementById('txDate').value=t.date;document.getElementById('txToWhom').value=t.toWhom;
+  document.getElementById('txDesc').value=t.desc||'';document.getElementById('txAmt').value=t.amount;document.getElementById('isPayment').checked=!!t.isPayment;
+  document.getElementById('txCat').value=t.category||'other';document.getElementById('txNotes').value=t.notes||'';
+  if(t.emi){document.getElementById('isEmi').checked=true;document.getElementById('emiSection').style.display='block';document.getElementById('emiMonths').value=t.emi.months;document.getElementById('emiRate').value=t.emi.annualRate;document.getElementById('emiGst').value=t.emi.gstPct;calcEmi();}
+  document.getElementById('editBadge').style.display='block';document.getElementById('cancelEditBtn').style.display='flex';
+  await updateCardInfo();switchTab('home');window.scrollTo(0,0);
+}
+function cancelEdit(){editingId=null;document.getElementById('editBadge').style.display='none';document.getElementById('cancelEditBtn').style.display='none';clearForm();}
+var delTarget=null;
+async function deleteEntry(id){
+  var t=await DB.get('transactions',id);if(!t)return;var card=await DB.get('cards',t.cardId);
+  document.getElementById('delModalMsg').innerHTML='<b>'+t.date+'</b> | '+escH(t.toWhom)+' | <b>₹'+fmt(t.amount)+'</b><br>'+(card?escH(cardLabel(card)):'?')+'<br><br>Permanently delete?';
+  delTarget=id;document.getElementById('delModal').classList.add('show');
+}
+function closeDelModal(){document.getElementById('delModal').classList.remove('show');delTarget=null;}
+async function confirmDelete(){if(!delTarget)return;await DB.del('transactions',delTarget);await DB.del('attachments',delTarget);delTarget=null;closeDelModal();await renderHistory();await renderDashboard();toast('🗑️ Deleted');}
+
+/* ══ ATTACHMENT ══ */
+function handleAttachment(input){
+  var file=input.files[0];if(!file)return;
+  if(file.size>5*1024*1024){toast('⚠️ Max 5MB');input.value='';return;}
+  var reader=new FileReader();
+  reader.onload=function(e){
+    var b64=e.target.result.split(',')[1];
+    _attachData={name:file.name,type:file.type,size:file.size,base64:b64};
+    document.getElementById('attachPreview').style.display='flex';
+    document.getElementById('attachName').textContent=file.name;document.getElementById('attachSize').textContent=fmtSize(file.size);
+    if(file.type.startsWith('image/')){document.getElementById('attachThumb').src=e.target.result;document.getElementById('attachThumb').style.display='block';document.getElementById('attachPdfIcon').style.display='none';}
+    else{document.getElementById('attachThumb').style.display='none';document.getElementById('attachPdfIcon').style.display='block';}
+  };
+  reader.readAsDataURL(file);
+}
+function clearAttachment(){_attachData=null;document.getElementById('attachPreview').style.display='none';document.getElementById('attachFile').value='';document.getElementById('attachThumb').src='';}
+var _viewAtt=null;
+async function viewAttachment(txnId){var att=await DB.get('attachments',txnId);if(!att){toast('No attachment');return;}_viewAtt=att;var c=document.getElementById('attachViewContent');if(att.type.startsWith('image/')){c.innerHTML='<img src="data:'+att.type+';base64,'+att.base64+'" style="max-width:100%;border-radius:8px;margin-top:8px">';}else{c.innerHTML='<div style="font-size:36px;margin:16px">📄</div><div>'+escH(att.name)+'</div>';}document.getElementById('attachViewModal').classList.add('show');}
+function closeAttachModal(){document.getElementById('attachViewModal').classList.remove('show');_viewAtt=null;}
+function downloadAttach(){if(!_viewAtt)return;var a=document.createElement('a');a.href='data:'+_viewAtt.type+';base64,'+_viewAtt.base64;a.download=_viewAtt.name;a.click();}
+
+/* ══ EMI ══ */
+function toggleEmi(){var on=document.getElementById('isEmi').checked;document.getElementById('emiSection').style.display=on?'block':'none';if(on)calcEmi();}
+function calcEmi(){
+  var amount=parseFloat(document.getElementById('txAmt').value);
+  var months=parseInt(document.getElementById('emiMonths').value)||12;
+  var ar=parseFloat(document.getElementById('emiRate').value);var gp=parseFloat(document.getElementById('emiGst').value)||18;
+  var res=document.getElementById('emiResult');
+  if(isNaN(amount)||amount<=0||isNaN(ar)||ar<0){res.style.display='none';return;}
+  var r=ar/12/100;var emi=r===0?amount/months:amount*r*Math.pow(1+r,months)/(Math.pow(1+r,months)-1);
+  var ti=emi*months-amount;var ga=ti*gp/100;var gt=amount+ti+ga;
+  res.style.display='block';
+  res.innerHTML='<div style="font-size:12px;font-weight:700;color:var(--info);margin-bottom:6px">📊 EMI Breakdown</div>'
+    +'<div class="emi-ri"><span>Principal</span><span>₹'+fmt(amount)+'</span></div>'
+    +'<div class="emi-ri"><span>EMI/mo (before GST)</span><span style="color:var(--success)">₹'+fmt(emi)+'</span></div>'
+    +'<div class="emi-ri"><span>Total Interest ('+ar+'%)</span><span style="color:var(--warning)">₹'+fmt(ti)+'</span></div>'
+    +'<div class="emi-ri"><span>GST on Interest ('+gp+'%)</span><span style="color:var(--danger)">₹'+fmt(ga)+'</span></div>'
+    +'<div class="emi-ri" style="border-top:1px solid var(--border);margin-top:4px;padding-top:6px"><span style="font-weight:700">Grand Total</span><span style="color:var(--accent);font-weight:700">₹'+fmt(gt)+'</span></div>'
+    +'<div class="emi-ri"><span style="color:var(--info)">EMI/mo (with GST)</span><span style="color:var(--info);font-weight:700">₹'+fmt(gt/months)+'</span></div>';
+}
+
+/* ══ HISTORY ══ */
+var CATS={food:{i:'🍔',s:'Food',k:['swiggy','zomato','hotel','restaurant','cafe','food','dominos','pizza','kfc','mcdonald']},shopping:{i:'🛍️',s:'Shop',k:['amazon','flipkart','myntra','meesho','ajio','nykaa','snapdeal']},fuel:{i:'⛽',s:'Fuel',k:['petrol','bpcl','hpcl','iocl','shell','fuel','indian oil']},travel:{i:'✈️',s:'Travel',k:['irctc','makemytrip','yatra','goibibo','airline','uber','ola','rapido','redbus']},entertainment:{i:'🎬',s:'Entm',k:['netflix','prime','hotstar','cinema','pvr','inox','zee5','spotify']},utilities:{i:'💡',s:'Utils',k:['electricity','tneb','water','gas','internet','jio','airtel','vi ','bsnl','tangedco']},medical:{i:'🏥',s:'Med',k:['pharmacy','hospital','doctor','apollo','medplus','netmeds','1mg','clinic']},education:{i:'📚',s:'Edu',k:['school','college','course','udemy','coursera','byju','fees']},transfer:{i:'💸',s:'UPI',k:['upi','neft','imps','transfer','gpay','phonepe','paytm','bhim']},other:{i:'📦',s:'Other',k:[]}};
+function autoCategory(m){var lower=(m||'').toLowerCase();var ks=Object.keys(CATS);for(var i=0;i<ks.length-1;i++){var c=CATS[ks[i]];for(var j=0;j<c.k.length;j++){if(lower.includes(c.k[j]))return ks[i];}}return 'other';}
+async function renderHistory(){
+  var merchant=(document.getElementById('srchMerchant').value||'').toLowerCase().trim();
+  var cardF=document.getElementById('srchCard').value;
+  var amtMin=parseFloat(document.getElementById('srchAmtMin').value)||0;
+  var amtMax=parseFloat(document.getElementById('srchAmtMax').value)||Infinity;
+  var df=document.getElementById('srchDateFrom').value;var dt=document.getElementById('srchDateTo').value;
+  var catF=document.getElementById('srchCat').value;
+  var txns=await DB.getAll('transactions');
+  if(cardF)txns=txns.filter(function(t){return t.cardId===cardF;});
+  if(merchant)txns=txns.filter(function(t){return t.toWhom.toLowerCase().includes(merchant)||(t.desc||'').toLowerCase().includes(merchant)||(t.notes||'').toLowerCase().includes(merchant);});
+  if(amtMin>0)txns=txns.filter(function(t){return parseFloat(t.amount)>=amtMin;});
+  if(amtMax<Infinity)txns=txns.filter(function(t){return parseFloat(t.amount)<=amtMax;});
+  if(df)txns=txns.filter(function(t){return t.date>=df;});
+  if(dt)txns=txns.filter(function(t){return t.date<=dt;});
+  if(catF)txns=txns.filter(function(t){return t.category===catF;});
+  txns.sort(function(a,b){return b.date.localeCompare(a.date);});
+  var cards=await DB.getAll('cards');
+  var tbody=document.getElementById('histBody');var empty=document.getElementById('histEmpty');
+  var total=txns.filter(function(t){return !t.isPayment;}).reduce(function(s,t){return s+parseFloat(t.amount);},0);
+  document.getElementById('histCount').innerHTML=txns.length+' entries | <b style="color:var(--danger)">₹'+fmt(total)+'</b>';
+  if(!txns.length){tbody.innerHTML='';empty.style.display='block';return;}
+  empty.style.display='none';
+  var cards_map={};cards.forEach(function(c){cards_map[c.id]=c;});
+  tbody.innerHTML=txns.map(function(t){
+    var card=cards_map[t.cardId];var cn=card?card.bank+' ****'+card.last4:'?';
+    var cls=t.isPayment?'amt-payment':'amt-debit';var cat=CATS[t.category||'other'];
+    return '<tr>'
+      +'<td style="white-space:nowrap">'+t.date.slice(5)+'<br><span style="font-size:10px;color:var(--text3)">'+escH(cn)+'</span></td>'
+      +'<td>'+escH(t.toWhom)+(t.emi?'<span class="emi-badge">EMI '+t.emi.months+'m</span>':'')
+      +(cat?'<br><span class="cat-badge cat-'+(t.category||'other')+'">'+cat.i+' '+cat.s+'</span>':'')
+      +(t.desc?'<br><span style="font-size:10px;color:var(--text3)">'+escH(t.desc)+'</span>':'')
+      +(t.isPayment?'<br><span style="font-size:10px;color:#a78bfa">💜 Payment</span>':'')
+      +(t.hasAttachment?'<br><span style="font-size:10px;cursor:pointer;color:var(--info)" onclick="viewAttachment(\''+t.id+'\')">📎 Receipt</span>':'')
+      +(t.notes?'<br><span style="font-size:10px;color:var(--text3)">📝 '+escH(t.notes.slice(0,30))+'</span>':'')
+      +'</td>'
+      +'<td class="'+cls+'" style="white-space:nowrap">₹'+fmt(t.amount)+(t.emi?'<br><span style="font-size:10px;color:var(--info)">₹'+fmt(t.emi.emiAmt)+'/mo</span>':'')+'</td>'
+      +'<td style="text-align:center;white-space:nowrap"><button class="btn btn-secondary btn-sm" onclick="editEntry(\''+t.id+'\')">✏️</button> <button class="btn btn-danger btn-sm" onclick="deleteEntry(\''+t.id+'\')" style="margin-top:3px">🗑️</button></td></tr>';
+  }).join('');
+}
+function clearSearch(){['srchMerchant','srchAmtMin','srchAmtMax','srchDateFrom','srchDateTo'].forEach(function(id){document.getElementById(id).value='';});document.getElementById('srchCard').value='';document.getElementById('srchCat').value='';renderHistory();}
+
+/* ══ REPORT ══ */
+async function loadCycles(){
+  var cardId=document.getElementById('rptCard').value;var sel=document.getElementById('rptCycle');
+  if(!cardId){sel.innerHTML='<option value="">-- Select Cycle --</option>';return;}
+  var cycles=await getAllCycles(cardId);
+  if(!cycles.length){sel.innerHTML='<option value="">No entries</option>';return;}
+  sel.innerHTML='<option value="">-- Select Cycle --</option>'+cycles.map(function(c){return '<option value="'+c.start+'|'+c.end+'">'+escH(c.label)+'</option>';}).join('');
+}
+var _rptData=null;
+async function showReport(){
+  var cardId=document.getElementById('rptCard').value;var cyVal=document.getElementById('rptCycle').value;
+  if(!cardId||!cyVal){toast('⚠️ Select Card + Cycle');return;}
+  var parts=cyVal.split('|');var cs=parts[0],ce=parts[1];
+  var card=await DB.get('cards',cardId);var allTxns=await DB.getAll('transactions');
+  var txns=allTxns.filter(function(t){return t.cardId===cardId&&t.date>=cs&&t.date<=ce;}).sort(function(a,b){return a.date.localeCompare(b.date);});
+  var ts=0,tp=0;txns.forEach(function(t){if(t.isPayment)tp+=parseFloat(t.amount);else ts+=parseFloat(t.amount);});
+  _rptData={card:card,cyStart:cs,cyEnd:ce,txns:txns,totalSpent:ts,totalPaid:tp};
+  document.getElementById('rptTitle').textContent=cardLabel(card)+' — Statement';
+  document.getElementById('rptSub').textContent='Cycle: '+fmtD(new Date(cs))+' to '+fmtD(new Date(ce))+'  |  '+fmtD(new Date());
+  document.getElementById('rptSummary').innerHTML='<div class="sum-box"><div class="sl">மொத்த செலவு</div><div class="sv" style="color:var(--danger)">₹'+fmt(ts)+'</div></div><div class="sum-box"><div class="sl">Payment</div><div class="sv" style="color:#a78bfa">₹'+fmt(tp)+'</div></div><div class="sum-box"><div class="sl">நிலுவை</div><div class="sv" style="color:var(--warning)">₹'+fmt(ts-tp)+'</div></div>';
+  document.getElementById('rptBody').innerHTML=txns.length?txns.map(function(t){var cls=t.isPayment?'amt-payment':'amt-debit';return '<tr><td style="white-space:nowrap">'+t.date+'</td><td>'+escH(t.toWhom)+(t.desc?'<br><span style="font-size:10px;color:var(--text3)">'+escH(t.desc)+'</span>':'')+(t.isPayment?'<br><span style="font-size:10px;color:#a78bfa">💜</span>':t.emi?'<span class="emi-badge">EMI</span>':'')+'</td><td class="'+cls+'" style="white-space:nowrap">₹'+fmt(t.amount)+'</td></tr>';}).join(''):'<tr><td colspan="3" style="text-align:center;color:var(--text3);padding:20px">No entries</td></tr>';
+  buildPrintArea(_rptData);document.getElementById('reportPreview').style.display='block';
+}
+function buildPrintArea(d){
+  var rows=d.txns.map(function(t){return '<tr><td>'+t.date+'</td><td>'+escH(t.toWhom)+'</td><td>'+(t.desc||'-')+'</td><td style="text-align:right">'+(t.isPayment?'Payment ':'')+'₹'+fmt(t.amount)+'</td></tr>';}).join('');
+  document.getElementById('printArea').innerHTML='<h2>💳 Card Statement</h2><h3>'+escH(cardLabel(d.card))+'</h3><div class="rpt-meta">Cycle: '+d.cyStart+' to '+d.cyEnd+' | Printed: '+new Date().toLocaleDateString('en-IN')+'</div><div class="rpt-totals"><div class="rpt-tot-box"><small>Total Spent</small><b>₹'+fmt(d.totalSpent)+'</b></div><div class="rpt-tot-box"><small>Paid</small><b>₹'+fmt(d.totalPaid)+'</b></div><div class="rpt-tot-box"><small>Outstanding</small><b>₹'+fmt(d.totalSpent-d.totalPaid)+'</b></div></div><table><thead><tr><th>Date</th><th>To Whom</th><th>Desc</th><th style="text-align:right">Amount</th></tr></thead><tbody>'+rows+'</tbody><tfoot><tr class="rpt-foot"><td colspan="3" style="text-align:right">Total Spent:</td><td style="text-align:right">₹'+fmt(d.totalSpent)+'</td></tr><tr class="rpt-foot"><td colspan="3" style="text-align:right">Paid:</td><td style="text-align:right">₹'+fmt(d.totalPaid)+'</td></tr><tr class="rpt-foot"><td colspan="3" style="text-align:right"><b>Outstanding:</b></td><td style="text-align:right"><b>₹'+fmt(d.totalSpent-d.totalPaid)+'</b></td></tr></tfoot></table>';
+}
+function doPrint(){var pa=document.getElementById('printArea');if(!pa.innerHTML.trim()){toast('⚠️ Show Report first');return;}document.getElementById('appSection').style.visibility='hidden';pa.style.display='block';function restore(){pa.style.display='none';document.getElementById('appSection').style.visibility='visible';window.removeEventListener('afterprint',restore);}window.addEventListener('afterprint',restore);setTimeout(function(){window.print();},100);setTimeout(restore,15000);}
+function exportReportExcel(){if(!_rptData){toast('⚠️ Show Report first');return;}if(typeof XLSX==='undefined'){toast('⚠️ XLSX not loaded');return;}var rows=_rptData.txns.map(function(t){return{Date:t.date,'To Whom':t.toWhom,Desc:t.desc||'',Category:t.category||'',Amount:t.amount,Type:t.isPayment?'Payment':'Expense'};});var ws=XLSX.utils.json_to_sheet(rows);var wb=XLSX.utils.book_new();XLSX.utils.book_append_sheet(wb,ws,'Statement');XLSX.writeFile(wb,'Stmt_'+_rptData.cyStart+'.xlsx');toast('✅ Excel exported!');}
+function exportReportCSV(){if(!_rptData){toast('⚠️ Show Report first');return;}var rows=[['Date','To Whom','Description','Category','Amount','Type']];_rptData.txns.forEach(function(t){rows.push([t.date,t.toWhom,t.desc||'',t.category||'',t.amount,t.isPayment?'Payment':'Expense']);});dlFile(URL.createObjectURL(new Blob([rows.map(function(r){return r.map(function(v){return '"'+String(v).replace(/"/g,'""')+'"';}).join(',');}).join('\n')],{type:'text/csv'})),'Stmt_'+_rptData.cyStart+'.csv');toast('✅ CSV exported!');}
+async function exportExcel(){if(typeof XLSX==='undefined'){toast('⚠️ XLSX not loaded');return;}var txns=await DB.getAll('transactions');var cards=await DB.getAll('cards');var cm={};cards.forEach(function(c){cm[c.id]=c;});var rows=txns.sort(function(a,b){return b.date.localeCompare(a.date);}).map(function(t){return{Date:t.date,Card:cm[t.cardId]?cardLabel(cm[t.cardId]):'',Merchant:t.toWhom,Desc:t.desc||'',Category:t.category||'',Amount:t.amount,Type:t.isPayment?'Payment':'Expense','EMI Months':t.emi?t.emi.months:'','EMI Rate%':t.emi?t.emi.annualRate:'',Notes:t.notes||''};});var ws=XLSX.utils.json_to_sheet(rows);var wb=XLSX.utils.book_new();XLSX.utils.book_append_sheet(wb,ws,'All Transactions');XLSX.writeFile(wb,'CardMgr_All_'+todayStr()+'.xlsx');toast('✅ Excel exported!');}
+async function exportCSV(){var txns=await DB.getAll('transactions');var cards=await DB.getAll('cards');var cm={};cards.forEach(function(c){cm[c.id]=c;});var rows=[['Date','Card','Merchant','Description','Category','Amount','Type','Notes']];txns.sort(function(a,b){return b.date.localeCompare(a.date);}).forEach(function(t){rows.push([t.date,cm[t.cardId]?cardLabel(cm[t.cardId]):'',t.toWhom,t.desc||'',t.category||'',t.amount,t.isPayment?'Payment':'Expense',t.notes||'']);});dlFile(URL.createObjectURL(new Blob([rows.map(function(r){return r.map(function(v){return '"'+String(v).replace(/"/g,'""')+'"';}).join(',');}).join('\n')],{type:'text/csv'})),'CardMgr_'+todayStr()+'.csv');toast('✅ CSV exported!');}
+
+/* ══ SMS PARSER ══ */
+async function parseSMS(){
+  var raw=document.getElementById('smsBox').value;if(!raw.trim()){toast('⚠️ Paste SMS first');return;}
+  var s=raw.replace(/[\r\n\t]+/g,' ').replace(/\s{2,}/g,' ').trim();
+  var amount=null,last4=null,merchant='',dateStr='',isPayment=false,filled=[],m;
+  m=s.match(/INR\s*([\d,.]+)\s+spent\s+on.*?Card\s+[Xx*]?(\d{4})\s+@(?:\w+_)?([\w\s&'.\/,-]+?)\s+(\d{2}-\d{2}-\d{4})/i);
+  if(m){amount=parseFloat(m[1].replace(/,/g,''));last4=m[2];merchant=m[3].trim().toUpperCase();dateStr=m[4];filled=['Amount','Card','Merchant','Date'];}
+  if(!m){m=s.match(/Txn\s+Rs\.?([\d,.]+)\s+On\s+\w+\s+Bank\s+Card\s+(\d{4})\s+At\s+(\S+)(?:.*?On\s+(\d{1,2}-\d{2}(?:-\d{4})?))?/i);if(m){amount=parseFloat(m[1].replace(/,/g,''));last4=m[2];merchant=m[3].toUpperCase();dateStr=m[4]||'';filled=['Amount','Card','Merchant'];if(dateStr)filled.push('Date');}}
+  if(!m){m=s.match(/Payment\s+of\s+Rs\s*([\d,]+\.?\d*).*?Card\s+[Xx*]{0,4}(\d{4}).*?on\s+(\d{1,2}-[A-Za-z]{3}-\d{2,4})/i);if(m){amount=parseFloat(m[1].replace(/,/g,''));last4=m[2];merchant='CARD BILL PAYMENT';dateStr=m[3];isPayment=true;filled=['Amount','Card','Payment','Date'];}}
+  if(!m){m=s.match(/Rs\.?\s*([\d,]+\.?\d*)\s+(?:debited|spent).*?(?:ending|card)\s+[xX*]?(\d{4}).*?(?:at|to)\s+([\w\s@.-]+?)\s+on\s+(\d{1,2}-[A-Za-z]{3}-\d{2,4})/i);if(m){amount=parseFloat(m[1].replace(/,/g,''));last4=m[2];merchant=m[3].trim().toUpperCase();dateStr=m[4];filled=['Amount','Card','Merchant','Date'];}}
+  if(!amount){var am=s.match(/(?:Rs\.?|INR|₹)\s*([\d,]+\.?\d*)/i);if(am){amount=parseFloat(am[1].replace(/,/g,''));filled.push('Amount');}}
+  if(!last4){var cm2=s.match(/(?:card|ac)\s*[xX*]{0,6}(\d{4})/i)||s.match(/[xX*]{2,}(\d{4})/);if(cm2){last4=cm2[1];filled.push('Card');}}
+  if(amount)document.getElementById('txAmt').value=amount;
+  if(merchant)document.getElementById('txToWhom').value=merchant;
+  if(isPayment){document.getElementById('isPayment').checked=true;document.getElementById('txCat').value='transfer';}
+  else if(merchant)document.getElementById('txCat').value=autoCategory(merchant);
+  document.getElementById('txDate').value=dateStr?parseDate(dateStr):todayStr();
+  if(last4){var cards=await DB.getAll('cards');var found=cards.find(function(x){return x.last4===last4;});if(found){document.getElementById('txCard').value=found.id;await updateCardInfo();}}
+  document.getElementById('smsBox').value='';liveChkDup();
+  var res=document.getElementById('parseResult');
+  if(filled.length){res.style.display='block';res.innerHTML='✅ Filled: '+filled.join(' | ');setTimeout(function(){res.style.display='none';},5000);}
+  else toast('⚠️ SMS format not recognized');
+}
+function parseDate(s){
+  if(!s)return todayStr();s=s.trim();
+  var m=s.match(/^(\d{2})-(\d{2})-(\d{4})$/);if(m)return m[3]+'-'+m[2]+'-'+m[1];
+  m=s.match(/^(\d{1,2})-(\d{2})$/);if(m)return new Date().getFullYear()+'-'+m[2]+'-'+String(m[1]).padStart(2,'0');
+  m=s.match(/^(\d{1,2})-([A-Za-z]{3})-(\d{2,4})$/);if(m){var mn={jan:'01',feb:'02',mar:'03',apr:'04',may:'05',jun:'06',jul:'07',aug:'08',sep:'09',oct:'10',nov:'11',dec:'12'};var mm=mn[m[2].toLowerCase()]||'01';var yr=m[3].length===2?'20'+m[3]:m[3];return yr+'-'+mm+'-'+String(m[1]).padStart(2,'0');}
+  return todayStr();
+}
+
+/* ══ CSV/PDF IMPORT ══ */
+var _importTxns=[],_pdfBuffer=null,_pdfText='';
+if(typeof pdfjsLib!=='undefined'){pdfjsLib.GlobalWorkerOptions.workerSrc='https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';}
+
+async function handleImportFile(input){
+  var file=input.files[0];if(!file)return;
+  document.getElementById('importCardSel').style.display='block';
+  document.getElementById('importPreviewSection').style.display='none';
+  _importTxns=[];_pdfText='';_pdfBuffer=null;
+  if(file.name.toLowerCase().endsWith('.csv')){
+    document.getElementById('importApiKey').style.display='none';
+    var reader=new FileReader();reader.onload=function(e){parseCSVStmt(e.target.result);};reader.readAsText(file);
+  }else if(file.name.toLowerCase().endsWith('.pdf')){
+    document.getElementById('importApiKey').style.display='block';
+    document.getElementById('pdfPwdSection').style.display='none';
+    document.getElementById('pdfExtractedInfo').style.display='none';
+    document.getElementById('pdfParseOptions').style.display='none';
+    var r2=new FileReader();
+    r2.onload=async function(e){
+      _pdfBuffer=e.target.result;
+      toast('📄 PDF loaded — attempting to open...');
+      try{ await loadPDFAndExtract(_pdfBuffer,''); }
+      catch(err){
+        if(err.name==='PasswordException'||err.message.toLowerCase().includes('password')||err.message.toLowerCase().includes('no password')){
+          document.getElementById('pdfPwdSection').style.display='block';
+          toast('🔐 PDF is password protected — enter password below');
+        } else { toast('❌ PDF error: '+err.message); }
+      }
+    };
+    r2.readAsArrayBuffer(file);
+  }
+}
+
+async function loadPDFAndExtract(buffer,password){
+  if(typeof pdfjsLib==='undefined') throw new Error('PDF.js not loaded — check internet connection');
+  /* CRITICAL: PDF.js detaches the ArrayBuffer after use.
+     Always pass a COPY (slice) so _pdfBuffer stays intact for retries */
+  var bufCopy=buffer.slice(0);
+  var task=pdfjsLib.getDocument({data:bufCopy,password:password||''});
+  var pdf=await task.promise;
+  var numPages=pdf.numPages;
+  var fullText='';
+  toast('📄 Extracting text from '+numPages+' pages...');
+  for(var i=1;i<=numPages;i++){
+    var page=await pdf.getPage(i);
+    var tc=await page.getTextContent();
+    var lm={};
+    tc.items.forEach(function(it){ var y=Math.round(it.transform[5]); if(!lm[y])lm[y]=[]; lm[y].push(it.str); });
+    var yk=Object.keys(lm).map(Number).sort(function(a,b){return b-a;});
+    yk.forEach(function(y){ fullText+=lm[y].join(' ')+'\n'; });
+    fullText+='---PAGE'+i+'---\n';
+  }
+  _pdfText=fullText;
+  document.getElementById('pdfPwdSection').style.display='none';
+  document.getElementById('pdfExtractedInfo').style.display='block';
+  document.getElementById('pdfPageInfo').textContent=numPages+' pages | ~'+fullText.length+' chars extracted';
+  document.getElementById('pdfParseOptions').style.display='block';
+  toast('✅ PDF unlocked! '+numPages+' pages extracted');
+  return fullText;
+}
+
+async function unlockPDF(){
+  var pwd=document.getElementById('pdfPwdField').value.trim();
+  if(!pwd){toast('⚠️ Enter PDF password');return;}
+  if(!_pdfBuffer){toast('⚠️ Select PDF file first');return;}
+  toast('🔓 Trying password...');
+  try{ await loadPDFAndExtract(_pdfBuffer,pwd); }
+  catch(err){
+    if(err.name==='PasswordException'||err.message.toLowerCase().includes('password')) toast('❌ Wrong password — try again');
+    else toast('❌ Error: '+err.message);
+  }
+}
+
+function parsePDFLocal(){
+  if(!_pdfText){toast('⚠️ Unlock PDF first');return;}
+  var lines=_pdfText.split('\n').filter(function(l){return l.trim()&&!l.includes('---PAGE');});
+  var txns=[];
+  var patterns=[
+    /^(\d{2}[\/\-]\d{2}[\/\-]\d{4})\s{1,}(.{4,50}?)\s{2,}([\d,]+\.\d{2})\s*(Cr|Dr|CR|DR)?/,
+    /(\d{2}\s+[A-Za-z]{3}\s+\d{4})\s+(.{4,50}?)\s+([\d,]+\.\d{2})\s*(Cr|Dr|CR|DR)?/,
+    /(\d{2}-[A-Za-z]{3}-\d{2,4})\s+(.{4,50}?)\s+([\d,]+\.\d{2})\s*(Cr|Dr|CR|DR)?/
+  ];
+  lines.forEach(function(line){
+    for(var pi=0;pi<patterns.length;pi++){
+      var m=line.match(patterns[pi]);
+      if(m){
+        var rawDate=m[1].trim();var desc=m[2].trim();var rawAmt=(m[3]||'').replace(/,/g,'');var sign=(m[4]||'').toUpperCase();
+        var amount=parseFloat(rawAmt);if(!amount||amount<=0||!desc||desc.length<2)break;
+        if(/date|transaction|narration|amount|balance|opening|closing|statement/i.test(desc)&&desc.length<35)break;
+        var date=parseFlexDate(rawDate);if(!date)break;
+        var isP=sign==='CR'||/payment|paid|credit|refund|reversal|cashback/i.test(desc);
+        txns.push({date:date,toWhom:desc.replace(/\s+/g,' '),amount:amount,isPayment:isP,category:autoCategory(desc)});
+        break;
+      }
+    }
+  });
+  var seen={};
+  txns=txns.filter(function(t){var k=t.date+'|'+t.amount+'|'+t.toWhom.slice(0,8);if(seen[k])return false;seen[k]=true;return true;});
+  if(!txns.length){toast('⚠️ Auto-parse: no transactions found. Try AI Parse.');return;}
+  _importTxns=txns;showImportPreview();toast('⚡ Auto-parse: '+txns.length+' transactions found!');
+}
+function parseCSVStmt(text){
+  var lines=text.split(/\r?\n/).filter(function(l){return l.trim();});if(lines.length<2){toast('⚠️ Empty CSV');return;}
+  var hdrs=parseCSVLine(lines[0]).map(function(h){return h.toLowerCase().trim();});
+  var di=fI(hdrs,['date','txn date','transaction date','value date']);
+  var ni=fI(hdrs,['narration','description','particulars','merchant','details','remarks']);
+  var dri=fI(hdrs,['debit','withdrawal','debit amount','withdrawal amt','dr']);
+  var cri=fI(hdrs,['credit','deposit','credit amount','deposit amt','cr']);
+  var ai=fI(hdrs,['amount','txn amount']);var si=fI(hdrs,['cr/dr','type','sign','dr/cr']);
+  var txns=[];
+  for(var i=1;i<lines.length;i++){
+    var cols=parseCSVLine(lines[i]);if(cols.length<2)continue;
+    var rawDate=di>=0?cols[di]:'';var desc=ni>=0?cols[ni]:'';
+    var dr=dri>=0?parseFloat((cols[dri]||'').replace(/[,₹\s]/g,''))||0:0;
+    var cr=cri>=0?parseFloat((cols[cri]||'').replace(/[,₹\s]/g,''))||0:0;
+    var ra=ai>=0?parseFloat((cols[ai]||'').replace(/[,₹\s]/g,''))||0:0;
+    var sign=si>=0?(cols[si]||'').toUpperCase():'';
+    var date=parseFlexDate(rawDate);if(!date||!desc)continue;
+    var amount=0;var isP=false;
+    if(dr>0){amount=dr;}else if(cr>0){amount=cr;isP=true;}else if(ra>0){amount=ra;isP=sign.includes('CR');}
+    if(amount<=0)continue;
+    txns.push({date:date,toWhom:desc.trim(),amount:amount,isPayment:isP,category:autoCategory(desc)});
+  }
+  _importTxns=txns;showImportPreview();
+}
+function fI(h,names){for(var i=0;i<h.length;i++){for(var j=0;j<names.length;j++){if(h[i].includes(names[j]))return i;}}return -1;}
+function parseCSVLine(line){var r=[],cur='',inQ=false;for(var i=0;i<line.length;i++){var c=line[i];if(c==='"'){if(inQ&&line[i+1]==='"'){cur+='"';i++;}else inQ=!inQ;}else if(c===','&&!inQ){r.push(cur);cur='';}else cur+=c;}r.push(cur);return r;}
+function parseFlexDate(s){
+  s=(s||'').trim();
+  var m=s.match(/^(\d{1,2})[\/\-](\d{1,2})[\/\-](\d{2,4})$/);if(m){var d=m[1],mo=m[2],y=m[3].length===2?'20'+m[3]:m[3];if(parseInt(d)>12)return y+'-'+String(mo).padStart(2,'0')+'-'+String(d).padStart(2,'0');return y+'-'+String(d).padStart(2,'0')+'-'+String(mo).padStart(2,'0');}
+  m=s.match(/^(\d{1,2})-([A-Za-z]{3})-?(\d{2,4})$/);if(m){var mn={jan:'01',feb:'02',mar:'03',apr:'04',may:'05',jun:'06',jul:'07',aug:'08',sep:'09',oct:'10',nov:'11',dec:'12'};return (m[3].length===2?'20'+m[3]:m[3])+'-'+(mn[m[2].toLowerCase()]||'01')+'-'+String(m[1]).padStart(2,'0');}
+  return null;
+}
+async function parsePDFWithAI(){
+  var apiKey=document.getElementById('apiKeyField').value.trim();
+  if(!apiKey){toast('⚠️ Enter Anthropic API key');return;}
+  if(!_pdfText){toast('⚠️ Unlock PDF first');return;}
+  toast('🤖 AI parsing statement...');
+  var textToSend=_pdfText.length>12000?_pdfText.slice(0,12000)+'...[truncated]':_pdfText;
+  try{
+    var resp=await fetch('https://api.anthropic.com/v1/messages',{method:'POST',headers:{'Content-Type':'application/json','x-api-key':apiKey,'anthropic-version':'2023-06-01'},body:JSON.stringify({model:'claude-sonnet-4-6',max_tokens:4000,messages:[{role:'user',content:'Extract ALL transactions from this credit card statement text. Return ONLY a JSON array, no markdown. Each object: {"date":"YYYY-MM-DD","toWhom":"merchant","amount":number,"isPayment":false}. For payments/credits/refunds set isPayment:true. Skip header/footer/balance lines.\n\nStatement:\n'+textToSend}]})});
+    var data=await resp.json();
+    if(data.error){toast('❌ API: '+data.error.message);return;}
+    var text=(data.content[0].text||'').replace(/```json|```/g,'').trim();
+    _importTxns=JSON.parse(text).map(function(t){return Object.assign({category:autoCategory(t.toWhom||'')},t);});
+    showImportPreview();toast('✅ AI found '+_importTxns.length+' transactions!');
+  }catch(e){toast('❌ AI Parse error: '+e.message);}
+}
+async function showImportPreview(){
+  if(!_importTxns.length){toast('⚠️ No transactions found');return;}
+  var existing=await DB.getAll('transactions');
+  document.getElementById('importCount').textContent=_importTxns.length;
+  document.getElementById('importPreview').innerHTML=_importTxns.map(function(t,i){
+    var isDup=existing.some(function(ex){return ex.date===t.date&&Math.abs(parseFloat(ex.amount)-parseFloat(t.amount))<0.01&&ex.toWhom.toLowerCase()===t.toWhom.toLowerCase();});
+    var cat=CATS[t.category||'other'];
+    return '<div class="import-row"><input type="checkbox" id="imp_'+i+'" '+(isDup?'':'checked')+'>'
+      +'<div style="flex:1;min-width:0">'
+      +'<div style="font-size:12px;font-weight:600">'+escH((t.toWhom||'').slice(0,40))+(isDup?'<span class="dup-indicator">DUP</span>':'')+(cat?'<span class="cat-badge cat-'+(t.category||'other')+'">'+cat.i+'</span>':'')+'</div>'
+      +'<div style="font-size:11px;color:var(--text2)">'+t.date+' | '+(t.isPayment?'💜 Pay | ':'')+'<b>&#8377;'+fmt(t.amount)+'</b></div>'
+      +'</div></div>';
+  }).join('');
+  document.getElementById('importPreviewSection').style.display='block';
+}
+function selectAllImport(v){for(var i=0;i<_importTxns.length;i++){var cb=document.getElementById('imp_'+i);if(cb)cb.checked=v;}}
+async function confirmImport(){
+  var cardId=document.getElementById('importCardId').value;if(!cardId){toast('⚠️ Select a card');return;}
+  var sel=[];for(var i=0;i<_importTxns.length;i++){var cb=document.getElementById('imp_'+i);if(cb&&cb.checked)sel.push(_importTxns[i]);}
+  if(!sel.length){toast('⚠️ Select at least one');return;}
+  var toSave=sel.map(function(t){return{id:genId(),cardId:cardId,date:t.date,toWhom:t.toWhom,desc:t.desc||'',amount:t.amount,isPayment:!!t.isPayment,category:t.category||'other',notes:'Imported',hasAttachment:false,emi:null,savedAt:new Date().toISOString()};});
+  await DB.putAll('transactions',toSave);toast('✅ '+toSave.length+' imported!');cancelImport();await renderDashboard();
+}
+function cancelImport(){_importTxns=[];_pdfText='';_pdfBuffer=null;['importPreviewSection','importCardSel','importApiKey','pdfPwdSection','pdfExtractedInfo','pdfParseOptions'].forEach(function(id){var el=document.getElementById(id);if(el)el.style.display='none';});document.getElementById('importFile').value='';}
+
+/* ══ NOTIFICATIONS + IN-APP ALERTS ══ */
+async function checkDueNotifications(){
+  var cards=await DB.getAll('cards');
+  var today=new Date();var todStr=toISO(today);
+  var tom=new Date(today);tom.setDate(tom.getDate()+1);var tomStr=toISO(tom);
+  var alerts=[];
+
+  for(var i=0;i<cards.length;i++){
+    var c=cards[i];if(!c.isCredit||!c.billDate)continue;
+    var cy=getCycle(today,c.billDate);
+    var due=new Date(cy.end);due.setDate(due.getDate()+(c.dueDays||20));
+    var dueStr=toISO(due);
+    var diff=Math.floor((due-today)/(1000*60*60*24));
+    var bal=await getCardBalance(c.id);
+    if(bal.outstanding>0.01){
+      if(diff<0) alerts.push({type:'overdue',label:'🚨 OVERDUE',color:'var(--danger)',card:cardLabel(c),bal:bal.outstanding,days:Math.abs(diff)+'d overdue',dueStr:dueStr});
+      else if(diff===0) alerts.push({type:'today',label:'⚠️ DUE TODAY',color:'var(--danger)',card:cardLabel(c),bal:bal.outstanding,days:'Due today!',dueStr:dueStr});
+      else if(diff===1) alerts.push({type:'tomorrow',label:'🔔 DUE TOMORROW',color:'var(--warning)',card:cardLabel(c),bal:bal.outstanding,days:'Due tomorrow',dueStr:dueStr});
+      else if(diff<=5) alerts.push({type:'soon',label:'📅 Due in '+diff+'d',color:'var(--info)',card:cardLabel(c),bal:bal.outstanding,days:'Due '+dueStr,dueStr:dueStr});
+    }
+  }
+
+  /* Show in-app banners on Home tab and Settings tab */
+  var bannerEl=document.getElementById('dueAlertBanner');
+  var settingsEl=document.getElementById('inAppAlertBox');
+
+  if(alerts.length){
+    var html=alerts.map(function(a){
+      return '<div style="display:flex;justify-content:space-between;align-items:center;padding:4px 0;border-bottom:1px solid rgba(255,255,255,.08)">'
+        +'<div><span style="color:'+a.color+';font-weight:700">'+a.label+'</span><br><span style="color:var(--text2)">'+escH(a.card)+'</span></div>'
+        +'<div style="text-align:right"><b style="color:'+a.color+'">&#8377;'+fmt(a.bal)+'</b><br><span style="font-size:11px;color:var(--text3)">'+a.days+'</span></div>'
+        +'</div>';
+    }).join('');
+
+    if(bannerEl){
+      bannerEl.style.display='block';
+      bannerEl.innerHTML='<b style="font-size:13px">⚠️ Payment Alerts</b><br>'+html;
+    }
+    if(settingsEl){
+      settingsEl.style.display='block';
+      settingsEl.style.background='rgba(239,68,68,.1)';
+      settingsEl.style.border='1px solid var(--danger)';
+      settingsEl.innerHTML='<b style="font-size:13px;color:var(--danger)">⚠️ Due Alerts</b><br>'+html;
+    }
+
+    /* Browser notification if permission granted */
+    if('Notification' in window&&Notification.permission==='granted'){
+      alerts.filter(function(a){return a.type==='overdue'||a.type==='today'||a.type==='tomorrow';}).forEach(function(a){
+        new Notification(a.label+': '+a.card,{body:'₹'+fmt(a.bal)+' — '+a.days,tag:a.card+a.type});
+      });
+    }
+  } else {
+    if(bannerEl)bannerEl.style.display='none';
+    if(settingsEl){settingsEl.style.display='block';settingsEl.style.background='rgba(16,185,129,.1)';settingsEl.style.border='1px solid var(--success)';settingsEl.innerHTML='✅ <b style="color:var(--success)">All dues clear!</b> No pending payments.';}
+    toast('✅ No dues pending!');
+  }
+}
+
+/* ══ BACKUP (AES-256 Encrypted) ══ */
+async function exportBackup(){
+  var useEnc=document.getElementById('encToggle').checked;var pwd=document.getElementById('backupPwd').value;
+  if(useEnc&&!pwd){toast('⚠️ Enter backup password');return;}
+  var cards=await DB.getAll('cards');var txns=await DB.getAll('transactions');
+  var data={version:4,exportedAt:new Date().toISOString(),cards:cards,txns:txns};
+  var content,fname;
+  if(useEnc){try{var enc=await encData(data,pwd);content=JSON.stringify({encrypted:true,v:4,data:enc});fname='CardMgr_Enc_'+todayStr()+'.json';}catch(e){toast('❌ Encrypt error: '+e.message);return;}}
+  else{content=JSON.stringify(data,null,2);fname='CardMgr_'+todayStr()+'.json';}
+  var blob=new Blob([content],{type:'application/json'});
+  if(navigator.share){try{await navigator.share({title:'Card Manager Backup',files:[new File([blob],fname,{type:'application/json'})]});return;}catch(e){}}
+  dlFile(URL.createObjectURL(blob),fname);toast('✅ Backup exported!');
+}
+async function importBackup(){
+  var file=document.getElementById('restoreFile').files[0];if(!file){toast('⚠️ Select file');return;}
+  var pwd=document.getElementById('restorePwd').value;
+  var reader=new FileReader();
+  reader.onload=async function(e){
+    try{
+      var json=JSON.parse(e.target.result);var data;
+      if(json.encrypted){if(!pwd){toast('⚠️ Enter password');return;}try{data=await decData(json.data,pwd);}catch(e2){toast('❌ Wrong password');return;}}
+      else data=json;
+      if(!data.cards||!data.txns)throw new Error('Invalid format');
+      if(!confirm(data.cards.length+' Cards + '+data.txns.length+' Transactions restore? Current data replaced!'))return;
+      await DB.clearStore('cards');await DB.clearStore('transactions');
+      await DB.putAll('cards',data.cards);await DB.putAll('transactions',data.txns);
+      toast('✅ Restore successful!');await initApp();
+    }catch(err){toast('❌ Restore error: '+err.message);}
+  };
+  reader.readAsText(file);
+}
+async function encData(data,pwd){
+  var enc=new TextEncoder();var km=await crypto.subtle.importKey('raw',enc.encode(pwd),'PBKDF2',false,['deriveKey']);
+  var salt=crypto.getRandomValues(new Uint8Array(16));
+  var key=await crypto.subtle.deriveKey({name:'PBKDF2',salt:salt,iterations:100000,hash:'SHA-256'},km,{name:'AES-GCM',length:256},false,['encrypt']);
+  var iv=crypto.getRandomValues(new Uint8Array(12));
+  var encrypted=await crypto.subtle.encrypt({name:'AES-GCM',iv:iv},key,enc.encode(JSON.stringify(data)));
+  var out=new Uint8Array(16+12+encrypted.byteLength);out.set(salt,0);out.set(iv,16);out.set(new Uint8Array(encrypted),28);
+  return btoa(String.fromCharCode.apply(null,Array.from(out)));
+}
+async function decData(b64,pwd){
+  var bytes=new Uint8Array(atob(b64).split('').map(function(c){return c.charCodeAt(0);}));
+  var salt=bytes.slice(0,16);var iv=bytes.slice(16,28);var data=bytes.slice(28);
+  var enc=new TextEncoder();var km=await crypto.subtle.importKey('raw',enc.encode(pwd),'PBKDF2',false,['deriveKey']);
+  var key=await crypto.subtle.deriveKey({name:'PBKDF2',salt:salt,iterations:100000,hash:'SHA-256'},km,{name:'AES-GCM',length:256},false,['decrypt']);
+  var dec=await crypto.subtle.decrypt({name:'AES-GCM',iv:iv},key,data);
+  return JSON.parse(new TextDecoder().decode(dec));
+}
+
+/* ══ SETTINGS ══ */
+function isSecureOrigin(){
+  return location.protocol==='https:'||location.hostname==='localhost'||location.hostname==='127.0.0.1';
+}
+function isInIframe(){
+  try{ return window.self!==window.top; }catch(e){ return true; }
+}
+function isGoogleAppsScript(){
+  return location.hostname.includes('google.com')||location.hostname.includes('googleusercontent.com');
+}
+function canUseWebAuthn(){
+  /* WebAuthn needs: HTTPS + NOT in iframe + PublicKeyCredential support */
+  if(!isSecureOrigin()) return {ok:false,reason:'local-file'};
+  if(isInIframe()) return {ok:false,reason:'iframe'};
+  if(!('PublicKeyCredential' in window)) return {ok:false,reason:'unsupported'};
+  return {ok:true};
+}
+function canUseNotifications(){
+  if(!('Notification' in window)) return {ok:false,reason:'unsupported'};
+  if(isInIframe()&&isGoogleAppsScript()) return {ok:false,reason:'gas-iframe'};
+  if(Notification.permission==='denied') return {ok:false,reason:'denied'};
+  return {ok:true,granted:Notification.permission==='granted'};
+}
+async function loadSettingsUI(){
+  /* ── Notifications ── */
+  var n=await getSetting('notifEnabled',false);
+  document.getElementById('notifToggle').checked=n;
+  var notifSub=document.getElementById('notifSubText');
+  var notifNote=document.getElementById('notifNote');
+  var nc=canUseNotifications();
+  if(nc.reason==='unsupported'){
+    notifSub.textContent='❌ Not supported on this browser';
+    document.getElementById('notifToggle').disabled=true;
+  } else if(nc.reason==='gas-iframe'){
+    notifSub.textContent='❌ GAS iframe-ல் வேலை செய்யாது';
+    document.getElementById('notifToggle').disabled=true;
+    document.getElementById('notifToggle').checked=false;
+    notifNote.style.display='block';
+    notifNote.innerHTML='ℹ️ Google Apps Script iframe-ல் browser notifications block ஆகும்.<br>💡 <b>"Check Dues Now"</b> button → in-app alert நன்றாக வேலை செய்யும்.';
+  } else if(nc.reason==='denied'){
+    notifSub.textContent='❌ Blocked — Reset in Chrome Settings';
+    document.getElementById('notifToggle').disabled=true;
+    document.getElementById('notifToggle').checked=false;
+    notifNote.style.display='block';
+    notifNote.innerHTML='🔒 <b>Permission blocked.</b><br>Chrome ⋮ → Settings → Site Settings → Notifications → script.google.com → Reset.<br>💡 அல்லது <b>"Check Dues Now"</b> → in-app alert.';
+  } else if(nc.granted){
+    notifSub.textContent='✅ Enabled — browser alerts active';
+    notifNote.style.display='none';
+  } else {
+    notifSub.textContent='Tap toggle to enable';
+  }
+
+  /* ── Auto Lock ── */
+  var al=await getSetting('autoLock',true);
+  document.getElementById('autoLockToggle').checked=al;
+
+  /* ── WebAuthn / Fingerprint ── */
+  var bio=await getSetting('bioEnabled',false);
+  document.getElementById('bioToggle').checked=bio;
+  var bioNote=document.getElementById('bioNote');
+  var bioSub=document.getElementById('bioSubText');
+  var bioRow=document.getElementById('bioRow');
+  var wc=canUseWebAuthn();
+
+  if(!wc.ok){
+    document.getElementById('bioToggle').disabled=true;
+    document.getElementById('bioToggle').checked=false;
+    bioRow.style.opacity='0.6';
+    var msgs={
+      'local-file':'❌ Local file-ல் WebAuthn வேலை செய்யாது',
+      'iframe':'❌ Iframe-ல் WebAuthn block ஆகும்',
+      'unsupported':'❌ This device/browser does not support WebAuthn'
+    };
+    var details={
+      'local-file':'🔒 <code>content://</code> அல்லது <code>file://</code> local files-ல் WebAuthn தடைசெய்யப்பட்டது.<br>✅ <b>Fix:</b> GitHub Pages அல்லது Netlify-ல் host செய்யவும் (இலவசம்).',
+      'iframe':'🔒 Google Apps Script iframe <code>publickey-credentials-create</code> permission allow செய்வதில்லை.<br>✅ <b>Fix:</b> <a href="https://pages.github.com" target="_blank" style="color:var(--primary)">GitHub Pages</a> அல்லது <a href="https://netlify.com" target="_blank" style="color:var(--primary)">Netlify</a>-ல் host செய்தால் WebAuthn + Notifications எல்லாம் வேலை செய்யும்.<br>🔑 <b>இப்போதைக்கு PIN secure-ஆக பயன்படுத்தவும்.</b>',
+      'unsupported':'⚠️ இந்த device அல்லது browser WebAuthn support செய்வதில்லை.'
+    };
+    bioSub.textContent=msgs[wc.reason]||'❌ Not available';
+    bioNote.style.display='block';
+    bioNote.innerHTML=details[wc.reason]||'WebAuthn not available here.';
+  } else {
+    bioSub.textContent='✅ HTTPS + no iframe — Fingerprint available';
+    bioNote.style.display='none';
+  }
+}
+async function toggleAutoLock(el){await setSetting('autoLock',el.checked);if(el.checked)resetLockTimer();else clearTimeout(_lockTimer);}
+async function toggleBiometric(el){
+  var wc=canUseWebAuthn();
+  if(!wc.ok){
+    el.checked=false;
+    var msgs={'local-file':'❌ Local file-ல் WebAuthn இல்லை — GitHub Pages பயன்படுத்தவும்','iframe':'❌ GAS iframe block செய்கிறது — GitHub Pages பயன்படுத்தவும்','unsupported':'❌ இந்த device support செய்வதில்லை'};
+    toast(msgs[wc.reason]||'❌ WebAuthn not available');
+    loadSettingsUI();return;
+  }
+  if(el.checked){var ok=await registerBiometric();if(!ok)el.checked=false;}
+  else{await setSetting('bioEnabled',false);await setSetting('webauthnCredId',null);document.getElementById('bioBtn').style.display='none';toast('🔓 Fingerprint disabled');}
+}
+async function toggleNotifications(el){
+  var nc=canUseNotifications();
+  var notifNote=document.getElementById('notifNote');var notifSub=document.getElementById('notifSubText');
+  if(nc.reason==='unsupported'){el.checked=false;toast('⚠️ Browser does not support notifications');return;}
+  if(nc.reason==='gas-iframe'){
+    el.checked=false;notifNote.style.display='block';
+    notifNote.innerHTML='ℹ️ GAS iframe-ல் browser notifications block ஆகும்.<br>💡 <b>"Check Dues Now"</b> button → in-app alerts வேலை செய்யும்.';
+    toast('ℹ️ GAS-ல் browser notification இல்லை — in-app alert பயன்படுத்தவும்');return;
+  }
+  if(nc.reason==='denied'){
+    el.checked=false;notifNote.style.display='block';
+    notifNote.innerHTML='🔒 <b>Blocked.</b> Chrome ⋮ → Settings → Site Settings → Notifications → script.google.com → Reset.<br>💡 "Check Dues Now" → in-app alert பயன்படுத்தவும்.';
+    toast('❌ Blocked — Chrome Settings-ல் reset செய்யவும்');return;
+  }
+  if(el.checked){
+    var p=await Notification.requestPermission();
+    if(p==='granted'){await setSetting('notifEnabled',true);notifSub.textContent='✅ Enabled';notifNote.style.display='none';toast('✅ Notifications enabled');checkDueNotifications();}
+    else if(p==='denied'){el.checked=false;notifSub.textContent='❌ Blocked';notifNote.style.display='block';notifNote.innerHTML='🔒 Denied. Chrome Settings → Site Settings → Notifications → Reset.<br>💡 "Check Dues Now" பயன்படுத்தவும்.';toast('❌ Denied');}
+    else{el.checked=false;toast('⚠️ Permission not granted');}
+  } else {await setSetting('notifEnabled',false);notifSub.textContent='Tomorrow due / Overdue';}
+}
+async function changePin(){
+  var np=document.getElementById('newPin').value;var cp=document.getElementById('confirmPin').value;
+  if(np.length!==4||!/^\d+$/.test(np)){toast('⚠️ 4 digit PIN required');return;}
+  if(np!==cp){toast('❌ PINs do not match');return;}
+  await setSetting('pin',hashPin(np));document.getElementById('newPin').value='';document.getElementById('confirmPin').value='';toast('✅ PIN updated!');
+}
+
+/* ══ UTILS ══ */
+function fmt(n){return parseFloat(n||0).toLocaleString('en-IN',{minimumFractionDigits:2,maximumFractionDigits:2});}
+function todayStr(){return new Date().toISOString().slice(0,10);}
+function toISO(d){return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');}
+function fmtD(d){var M=['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];var dt=typeof d==='string'?new Date(d):d;return dt.getDate()+' '+M[dt.getMonth()]+' '+dt.getFullYear();}
+function fmtSize(b){if(b<1024)return b+'B';if(b<1048576)return (b/1024).toFixed(1)+'KB';return (b/1048576).toFixed(1)+'MB';}
+function escH(s){return String(s||'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');}
+function genId(){return Date.now().toString(36)+Math.random().toString(36).substr(2,5);}
+function dlFile(url,name){var a=document.createElement('a');a.href=url;a.download=name;a.click();}
+var _snk;
+function toast(m){var el=document.getElementById('snackbar');el.textContent=m;el.style.display='block';clearTimeout(_snk);_snk=setTimeout(function(){el.style.display='none';},3200);}
+['dupModal','delModal','attachViewModal'].forEach(function(id){document.getElementById(id).addEventListener('click',function(e){if(e.target===this){var fn={dupModal:closeDupModal,delModal:closeDelModal,attachViewModal:closeAttachModal}[id];if(fn)fn();}});});
+
+/* ══ INIT ══ */
+async function initApp(){
+  document.getElementById('txDate').value=todayStr();
+  await populateCardSelects();await renderDashboard();await renderCardsList();
+  checkDueNotifications();
+}
+window.addEventListener('load',async function(){
+  /* Init PDF.js worker */
+  if(typeof pdfjsLib!=='undefined'){pdfjsLib.GlobalWorkerOptions.workerSrc='https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';}
+  await DB.open();await migrateFromLS();await loadTheme();
+  var pin=await getSetting('pin','');
+  if(!pin)document.getElementById('pinMsg').textContent='First run: Enter a 4-digit PIN to set';
+  var bio=await getSetting('bioEnabled',false);
+  if(bio&&'PublicKeyCredential' in window)document.getElementById('bioBtn').style.display='block';
+});
+</script>
+</body>
+</html>
